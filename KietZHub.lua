@@ -1,7 +1,7 @@
 --!strict
 -- ============================================================
 --  KIETZ HUB | FULL SYSTEMATIZED LOCALSCRIPT (ROBLOX LUAU)
---  Updated: ESP Player + Fruit
+--  Updated: ESP Player + Fruit (Improved)
 -- ============================================================
 
 -- [1] SERVICES
@@ -537,84 +537,87 @@ player.CharacterAdded:Connect(function()
 end)
 
 -- ============================================================
--- [ESP] PLAYER + FRUIT
+-- [ESP] PLAYER + FRUIT (Improved - RealKid style)
 -- ============================================================
 local espFolder = Instance.new("Folder")
 espFolder.Name = "KietZESP"
 espFolder.Parent = playerGui
 
-local playerEspObjects = {} -- [Player] = {highlight, billboard}
-local fruitEspObjects = {}  -- [Instance] = billboard
+local playerEspObjects: {[Player]: any} = {}
+local fruitEspObjects: {[Instance]: any} = {}
 
 local function clearPlayerEsp()
-	for plr, objs in pairs(playerEspObjects) do
-		if objs.highlight then objs.highlight:Destroy() end
+	for _, objs in pairs(playerEspObjects) do
 		if objs.billboard then objs.billboard:Destroy() end
+		if objs.highlight then objs.highlight:Destroy() end
 	end
 	table.clear(playerEspObjects)
 end
 
 local function clearFruitEsp()
-	for _, bb in pairs(fruitEspObjects) do
-		if bb then bb:Destroy() end
+	for _, objs in pairs(fruitEspObjects) do
+		if objs.billboard then objs.billboard:Destroy() end
 	end
 	table.clear(fruitEspObjects)
 end
 
+-- ==================== PLAYER ESP ====================
 local function createPlayerEsp(plr: Player)
-	if plr == player then return end
-	if playerEspObjects[plr] then return end
+	if plr == player or playerEspObjects[plr] then return end
 
 	local char = plr.Character
 	if not char then return end
-	local root = char:FindFirstChild("HumanoidRootPart")
+	local root = char:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local hum = char:FindFirstChildOfClass("Humanoid")
 	if not root or not hum then return end
 
-	local highlight = Instance.new("Highlight")
-	highlight.Name = "KietZPlayerHL"
-	highlight.Adornee = char
-	highlight.FillColor = Color3.fromRGB(115, 175, 255)
-	highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
-	highlight.FillTransparency = 0.65
-	highlight.OutlineTransparency = 0
-	highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-	highlight.Parent = espFolder
+	-- Highlight
+	local hl = Instance.new("Highlight")
+	hl.Name = "KietZHL"
+	hl.Adornee = char
+	hl.FillColor = Color3.fromRGB(255, 170, 80)
+	hl.OutlineColor = Color3.fromRGB(255, 255, 255)
+	hl.FillTransparency = 0.7
+	hl.OutlineTransparency = 0
+	hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	hl.Parent = espFolder
 
+	-- Billboard
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "KietZPlayerBB"
 	bb.Adornee = root
-	bb.Size = UDim2.new(0, 160, 0, 50)
-	bb.StudsOffset = Vector3.new(0, 3.2, 0)
+	bb.Size = UDim2.new(0, 220, 0, 50)
+	bb.StudsOffset = Vector3.new(0, 3.5, 0)
 	bb.AlwaysOnTop = true
-	bb.MaxDistance = 2000
+	bb.MaxDistance = 5000
 	bb.Parent = espFolder
 
 	local nameLbl = Instance.new("TextLabel")
-	nameLbl.Size = UDim2.new(1, 0, 0, 18)
+	nameLbl.Size = UDim2.new(1, 0, 0, 20)
 	nameLbl.BackgroundTransparency = 1
-	nameLbl.Text = plr.DisplayName
-	nameLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-	nameLbl.TextStrokeTransparency = 0.4
+	nameLbl.Text = ""
+	nameLbl.TextColor3 = Color3.fromRGB(255, 220, 150)
+	nameLbl.TextStrokeTransparency = 0.3
 	nameLbl.Font = Enum.Font.GothamBold
 	nameLbl.TextSize = 14
 	nameLbl.Parent = bb
 
-	local infoLbl = Instance.new("TextLabel")
-	infoLbl.Size = UDim2.new(1, 0, 0, 16)
-	infoLbl.Position = UDim2.new(0, 0, 0, 18)
-	infoLbl.BackgroundTransparency = 1
-	infoLbl.Text = ""
-	infoLbl.TextColor3 = Color3.fromRGB(180, 220, 255)
-	infoLbl.TextStrokeTransparency = 0.5
-	infoLbl.Font = Enum.Font.Gotham
-	infoLbl.TextSize = 12
-	infoLbl.Parent = bb
+	local hpLbl = Instance.new("TextLabel")
+	hpLbl.Size = UDim2.new(1, 0, 0, 16)
+	hpLbl.Position = UDim2.new(0, 0, 0, 20)
+	hpLbl.BackgroundTransparency = 1
+	hpLbl.Text = ""
+	hpLbl.TextColor3 = Color3.fromRGB(180, 255, 180)
+	hpLbl.TextStrokeTransparency = 0.4
+	hpLbl.Font = Enum.Font.Gotham
+	hpLbl.TextSize = 12
+	hpLbl.Parent = bb
 
 	playerEspObjects[plr] = {
-		highlight = highlight,
+		highlight = hl,
 		billboard = bb,
-		info = infoLbl,
+		nameLbl = nameLbl,
+		hpLbl = hpLbl,
 		root = root,
 		hum = hum,
 	}
@@ -626,13 +629,14 @@ local function updatePlayerEsp()
 		return
 	end
 
+	local myRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+
 	for _, plr in ipairs(Players:GetPlayers()) do
-		if plr ~= player and plr.Character then
+		if plr ~= player then
 			createPlayerEsp(plr)
 		end
 	end
 
-	local myRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	for plr, objs in pairs(playerEspObjects) do
 		if not plr.Parent or not plr.Character or not objs.root or not objs.root.Parent then
 			if objs.highlight then objs.highlight:Destroy() end
@@ -640,48 +644,95 @@ local function updatePlayerEsp()
 			playerEspObjects[plr] = nil
 		else
 			local dist = myRoot and math.floor((objs.root.Position - myRoot.Position).Magnitude) or 0
+			local level = plr:GetAttribute("Level") or plr:FindFirstChild("Data") and plr.Data:FindFirstChild("Level") and plr.Data.Level.Value or "?"
 			local hp = objs.hum and math.floor(objs.hum.Health) or 0
-			local maxHp = objs.hum and math.floor(objs.hum.MaxHealth) or 0
-			objs.info.Text = string.format("%d / %d HP  |  %dm", hp, maxHp, dist)
+			local maxHp = objs.hum and math.floor(objs.hum.MaxHealth) or 1
+			local hpPercent = math.floor((hp / maxHp) * 100)
+
+			objs.nameLbl.Text = string.format("Level %s | %s | %d m", tostring(level), plr.DisplayName, dist)
+			objs.hpLbl.Text = string.format("Health: %d%%", hpPercent)
+
+			-- Đổi màu theo máu
+			if hpPercent > 70 then
+				objs.hpLbl.TextColor3 = Color3.fromRGB(100, 255, 120)
+			elseif hpPercent > 30 then
+				objs.hpLbl.TextColor3 = Color3.fromRGB(255, 220, 80)
+			else
+				objs.hpLbl.TextColor3 = Color3.fromRGB(255, 90, 90)
+			end
 		end
 	end
 end
 
+-- ==================== FRUIT ESP ====================
 local function isFruit(obj: Instance): boolean
-	if not obj:IsA("Model") and not obj:IsA("BasePart") then return false end
-	local name = string.lower(obj.Name)
-	return string.find(name, "fruit") ~= nil
-		or string.find(name, "devil") ~= nil
-		or obj:GetAttribute("Fruit") ~= nil
-		or (obj:FindFirstChild("Handle") and string.find(string.lower(obj.Handle.Name), "fruit"))
+	if obj:IsA("Tool") then
+		local n = string.lower(obj.Name)
+		return string.find(n, "fruit") ~= nil
+	end
+
+	if obj:IsA("Model") then
+		local n = string.lower(obj.Name)
+		if string.find(n, "fruit") then
+			return true
+		end
+		-- Một số trái có Handle bên trong
+		if obj:FindFirstChild("Handle") and string.find(string.lower(obj.Handle.Name), "fruit") then
+			return true
+		end
+	end
+
+	-- Một số trái là BasePart rơi
+	if obj:IsA("BasePart") and string.find(string.lower(obj.Name), "fruit") then
+		return true
+	end
+
+	return false
+end
+
+local function getFruitName(obj: Instance): string
+	local name = obj.Name
+	-- Làm sạch tên
+	name = name:gsub("Fruit", " Fruit")
+	name = name:gsub("  ", " ")
+	return name
 end
 
 local function createFruitEsp(fruit: Instance)
 	if fruitEspObjects[fruit] then return end
 
-	local part = fruit:IsA("BasePart") and fruit or fruit:FindFirstChildWhichIsA("BasePart")
+	local part: BasePart?
+	if fruit:IsA("BasePart") then
+		part = fruit
+	elseif fruit:IsA("Model") or fruit:IsA("Tool") then
+		part = fruit:FindFirstChild("Handle") :: BasePart? or fruit:FindFirstChildWhichIsA("BasePart")
+	end
 	if not part then return end
 
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "KietZFruitBB"
 	bb.Adornee = part
-	bb.Size = UDim2.new(0, 140, 0, 40)
-	bb.StudsOffset = Vector3.new(0, 2.5, 0)
+	bb.Size = UDim2.new(0, 180, 0, 40)
+	bb.StudsOffset = Vector3.new(0, 2.8, 0)
 	bb.AlwaysOnTop = true
-	bb.MaxDistance = 3000
+	bb.MaxDistance = 6000
 	bb.Parent = espFolder
 
 	local lbl = Instance.new("TextLabel")
 	lbl.Size = UDim2.new(1, 0, 1, 0)
 	lbl.BackgroundTransparency = 1
-	lbl.Text = "🍎 " .. fruit.Name
-	lbl.TextColor3 = Color3.fromRGB(255, 170, 80)
-	lbl.TextStrokeTransparency = 0.3
+	lbl.Text = ""
+	lbl.TextColor3 = Color3.fromRGB(255, 200, 80)
+	lbl.TextStrokeTransparency = 0.25
 	lbl.Font = Enum.Font.GothamBold
-	lbl.TextSize = 14
+	lbl.TextSize = 15
 	lbl.Parent = bb
 
-	fruitEspObjects[fruit] = bb
+	fruitEspObjects[fruit] = {
+		billboard = bb,
+		label = lbl,
+		part = part,
+	}
 end
 
 local function updateFruitEsp()
@@ -690,21 +741,41 @@ local function updateFruitEsp()
 		return
 	end
 
-	for _, obj in ipairs(workspace:GetDescendants()) do
-		if isFruit(obj) then
-			createFruitEsp(obj)
+	local myRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+
+	-- Quét workspace (ưu tiên các folder hay chứa fruit)
+	local placesToScan = {
+		workspace,
+		workspace:FindFirstChild("Fruits"),
+		workspace:FindFirstChild("Fruit"),
+		workspace:FindFirstChild("DroppedFruits"),
+	}
+
+	for _, place in ipairs(placesToScan) do
+		if place then
+			for _, obj in ipairs(place:GetDescendants()) do
+				if isFruit(obj) then
+					createFruitEsp(obj)
+				end
+			end
 		end
 	end
 
-	for fruit, bb in pairs(fruitEspObjects) do
-		if not fruit or not fruit.Parent then
-			bb:Destroy()
+	-- Update text + xóa fruit đã mất
+	for fruit, objs in pairs(fruitEspObjects) do
+		if not fruit or not fruit.Parent or not objs.part or not objs.part.Parent then
+			if objs.billboard then objs.billboard:Destroy() end
 			fruitEspObjects[fruit] = nil
+		else
+			local dist = myRoot and math.floor((objs.part.Position - myRoot.Position).Magnitude) or 0
+			objs.label.Text = string.format("[%s]  %d m", getFruitName(fruit), dist)
 		end
 	end
 end
 
+-- ==================== ESP LOOP ====================
 local espConn: RBXScriptConnection? = nil
+local lastFruitScan = 0
 
 local function startEspLoop()
 	if espConn then return end
@@ -716,7 +787,11 @@ local function startEspLoop()
 		end
 
 		if State.EspFruit then
-			updateFruitEsp()
+			-- Quét fruit không cần quá thường xuyên (mỗi 0.4s)
+			if os.clock() - lastFruitScan > 0.4 then
+				lastFruitScan = os.clock()
+				updateFruitEsp()
+			end
 		else
 			clearFruitEsp()
 		end
@@ -734,18 +809,18 @@ end
 
 local function setEspPlayer(enabled: boolean)
 	State.EspPlayer = enabled
-	if enabled then
+	if enabled or State.EspFruit then
 		startEspLoop()
-	elseif not State.EspFruit then
+	else
 		stopEspLoop()
 	end
 end
 
 local function setEspFruit(enabled: boolean)
 	State.EspFruit = enabled
-	if enabled then
+	if enabled or State.EspPlayer then
 		startEspLoop()
-	elseif not State.EspPlayer then
+	else
 		stopEspLoop()
 	end
 end
@@ -761,7 +836,7 @@ end)
 
 player.CharacterAdded:Connect(function()
 	if State.EspPlayer or State.EspFruit then
-		task.wait(0.5)
+		task.wait(0.6)
 		startEspLoop()
 	end
 end)
@@ -1305,11 +1380,11 @@ local applyTheme: () -> ()
 
 pages["Esp"] = function()
 	addSection("ESP VISUALS")
-	addToggle("Player ESP", "Hiện khung + tên + máu + khoảng cách người chơi", State.EspPlayer, function(v)
+	addToggle("Player ESP", "Hiện Level + Tên + Khoảng cách + Health %", State.EspPlayer, function(v)
 		setEspPlayer(v)
 		saveSettings()
 	end)
-	addToggle("Fruit ESP", "Hiện vị trí trái ác quỷ trên map", State.EspFruit, function(v)
+	addToggle("Fruit ESP", "Hiện vị trí + tên + khoảng cách trái ác quỷ", State.EspFruit, function(v)
 		setEspFruit(v)
 		saveSettings()
 	end)
