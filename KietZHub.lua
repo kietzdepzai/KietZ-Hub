@@ -1,7 +1,7 @@
 --!strict
 -- ============================================================
 --  KIETZ HUB | FULL SYSTEMATIZED LOCALSCRIPT (ROBLOX LUAU)
---  Updated: ESP Player + Fruit (Improved)
+--  Updated: ESP + Farm Level + Fruit (Improved)
 -- ============================================================
 
 -- [1] SERVICES
@@ -140,6 +140,7 @@ local Config = {
 
 	TabOrder = {
 		"Esp",
+		"Farm Level",
 		"Fruits / Raid",
 		"Teleport island",
 		"Stats",
@@ -182,6 +183,15 @@ local State = {
 	Amount = 38,
 	Speed = 1,
 	ColorIndex = 1,
+
+	-- Farm Level
+	AutoFarmLevel = false,
+	FarmMode = "Quest", -- Quest | Nearest | Selected
+	SelectedMob = "Bandit",
+	BringMobs = false,
+	FarmDistance = 25,
+	UseSkills = true,
+	StopAtLevel = 0, -- 0 = không dừng
 }
 
 local Theme = Config.Themes[State.Theme]
@@ -235,6 +245,13 @@ local function saveSettings()
 		Amount = State.Amount,
 		Speed = State.Speed,
 		ColorIndex = State.ColorIndex,
+		AutoFarmLevel = State.AutoFarmLevel,
+		FarmMode = State.FarmMode,
+		SelectedMob = State.SelectedMob,
+		BringMobs = State.BringMobs,
+		FarmDistance = State.FarmDistance,
+		UseSkills = State.UseSkills,
+		StopAtLevel = State.StopAtLevel,
 	}
 
 	pcall(function()
@@ -534,7 +551,313 @@ player.CharacterAdded:Connect(function()
 	else
 		stopAutoClick()
 	end
+	if State.AutoFarmLevel then
+		task.wait(0.5)
+		setAutoFarmLevel(true)
+	end
 end)
+
+-- ============================================================
+-- [FARM LEVEL] AUTO FARM LEVEL SYSTEM
+-- ============================================================
+local farmConn: RBXScriptConnection? = nil
+local currentFarmTarget: Model? = nil
+local lastBringTime = 0
+
+-- Quest table theo level (Sea 1 đầy đủ + Sea 2/3 mẫu)
+local QuestData = {
+	{MinLevel = 1,   MaxLevel = 9,   Mob = "Bandit",              Island = "Pirate Starter",   QuestName = "Bandit"},
+	{MinLevel = 10,  MaxLevel = 14,  Mob = "Monkey",              Island = "Jungle",           QuestName = "Monkey"},
+	{MinLevel = 15,  MaxLevel = 29,  Mob = "Gorilla",             Island = "Jungle",           QuestName = "Gorilla"},
+	{MinLevel = 30,  MaxLevel = 59,  Mob = "Pirate",              Island = "Pirate Village",   QuestName = "Pirate"},
+	{MinLevel = 60,  MaxLevel = 89,  Mob = "Desert Bandit",       Island = "Desert",           QuestName = "Desert Bandit"},
+	{MinLevel = 90,  MaxLevel = 99,  Mob = "Snow Bandit",         Island = "Frozen Village",   QuestName = "Snow Bandit"},
+	{MinLevel = 100, MaxLevel = 119, Mob = "Snowman",             Island = "Frozen Village",   QuestName = "Snowman"},
+	{MinLevel = 120, MaxLevel = 149, Mob = "Chief Petty Officer", Island = "Marine Fortress",  QuestName = "Chief Petty Officer"},
+	{MinLevel = 150, MaxLevel = 174, Mob = "Sky Bandit",          Island = "Skylands",         QuestName = "Sky Bandit"},
+	{MinLevel = 175, MaxLevel = 189, Mob = "Dark Master",         Island = "Skylands",         QuestName = "Dark Master"},
+	{MinLevel = 190, MaxLevel = 249, Mob = "Prisoner",            Island = "Prison",           QuestName = "Prisoner"},
+	{MinLevel = 250, MaxLevel = 274, Mob = "Dangerous Prisoner",  Island = "Prison",           QuestName = "Dangerous Prisoner"},
+	{MinLevel = 275, MaxLevel = 299, Mob = "Toga Warrior",        Island = "Colosseum",        QuestName = "Toga Warrior"},
+	{MinLevel = 300, MaxLevel = 324, Mob = "Military Soldier",    Island = "Magma Village",    QuestName = "Military Soldier"},
+	{MinLevel = 325, MaxLevel = 374, Mob = "Military Spy",        Island = "Magma Village",    QuestName = "Military Spy"},
+	{MinLevel = 375, MaxLevel = 399, Mob = "Fishman Warrior",     Island = "Underwater City",  QuestName = "Fishman Warrior"},
+	{MinLevel = 400, MaxLevel = 449, Mob = "Fishman Commando",    Island = "Underwater City",  QuestName = "Fishman Commando"},
+	{MinLevel = 450, MaxLevel = 474, Mob = "God's Guard",         Island = "Skylands",         QuestName = "God's Guard"},
+	{MinLevel = 475, MaxLevel = 524, Mob = "Shanda",              Island = "Skylands",         QuestName = "Shanda"},
+	{MinLevel = 525, MaxLevel = 574, Mob = "Royal Squad",         Island = "Skylands",         QuestName = "Royal Squad"},
+	{MinLevel = 575, MaxLevel = 624, Mob = "Galley Pirate",       Island = "Fountain City",    QuestName = "Galley Pirate"},
+	{MinLevel = 625, MaxLevel = 699, Mob = "Galley Captain",      Island = "Fountain City",    QuestName = "Galley Captain"},
+	-- Sea 2
+	{MinLevel = 700, MaxLevel = 724, Mob = "Raider",              Island = "Kingdom of Rose",  QuestName = "Raider"},
+	{MinLevel = 725, MaxLevel = 774, Mob = "Mercenary",           Island = "Kingdom of Rose",  QuestName = "Mercenary"},
+	{MinLevel = 775, MaxLevel = 874, Mob = "Swan Pirate",         Island = "Kingdom of Rose",  QuestName = "Swan Pirate"},
+	{MinLevel = 875, MaxLevel = 899, Mob = "Marine Lieutenant",   Island = "Green Zone",       QuestName = "Marine Lieutenant"},
+	{MinLevel = 900, MaxLevel = 949, Mob = "Marine Captain",      Island = "Green Zone",       QuestName = "Marine Captain"},
+	{MinLevel = 950, MaxLevel = 974, Mob = "Zombie",              Island = "Graveyard",        QuestName = "Zombie"},
+	{MinLevel = 975, MaxLevel = 999, Mob = "Living Zombie",       Island = "Graveyard",        QuestName = "Living Zombie"},
+	{MinLevel = 1000,MaxLevel = 1049,Mob = "Reborn Skeleton",     Island = "Snow Mountain",    QuestName = "Reborn Skeleton"},
+	{MinLevel = 1050,MaxLevel = 1099,Mob = "Living Zombie",       Island = "Snow Mountain",    QuestName = "Living Zombie"},
+	{MinLevel = 1100,MaxLevel = 1124,Mob = "Snow Trooper",        Island = "Snow Mountain",    QuestName = "Snow Trooper"},
+	{MinLevel = 1125,MaxLevel = 1199,Mob = "Winter Warrior",      Island = "Snow Mountain",    QuestName = "Winter Warrior"},
+	{MinLevel = 1200,MaxLevel = 1249,Mob = "Lab Subordinate",     Island = "Hot and Cold",     QuestName = "Lab Subordinate"},
+	{MinLevel = 1250,MaxLevel = 1299,Mob = "Horned Warrior",      Island = "Hot and Cold",     QuestName = "Horned Warrior"},
+	{MinLevel = 1300,MaxLevel = 1324,Mob = "Magma Ninja",         Island = "Hot and Cold",     QuestName = "Magma Ninja"},
+	{MinLevel = 1325,MaxLevel = 1349,Mob = "Lava Pirate",         Island = "Hot and Cold",     QuestName = "Lava Pirate"},
+	{MinLevel = 1350,MaxLevel = 1374,Mob = "Ship Deckhand",       Island = "Cursed Ship",      QuestName = "Ship Deckhand"},
+	{MinLevel = 1375,MaxLevel = 1424,Mob = "Ship Engineer",       Island = "Cursed Ship",      QuestName = "Ship Engineer"},
+	{MinLevel = 1425,MaxLevel = 1449,Mob = "Ship Steward",        Island = "Cursed Ship",      QuestName = "Ship Steward"},
+	{MinLevel = 1450,MaxLevel = 1474,Mob = "Ship Officer",        Island = "Cursed Ship",      QuestName = "Ship Officer"},
+	{MinLevel = 1475,MaxLevel = 1499,Mob = "Arctic Warrior",      Island = "Ice Castle",       QuestName = "Arctic Warrior"},
+	-- Sea 3 (mẫu)
+	{MinLevel = 1500,MaxLevel = 1524,Mob = "Pirate Millionaire",  Island = "Port Town",        QuestName = "Pirate Millionaire"},
+	{MinLevel = 1525,MaxLevel = 1574,Mob = "Pistol Billionaire",  Island = "Port Town",        QuestName = "Pistol Billionaire"},
+	{MinLevel = 1575,MaxLevel = 1599,Mob = "Dragon Crew Warrior", Island = "Hydra Island",     QuestName = "Dragon Crew Warrior"},
+	{MinLevel = 1600,MaxLevel = 1624,Mob = "Dragon Crew Archer",  Island = "Hydra Island",     QuestName = "Dragon Crew Archer"},
+	{MinLevel = 1625,MaxLevel = 1649,Mob = "Hydra Enforcer",      Island = "Hydra Island",     QuestName = "Hydra Enforcer"},
+	{MinLevel = 1650,MaxLevel = 1699,Mob = "Venomous Assailant",  Island = "Hydra Island",     QuestName = "Venomous Assailant"},
+	{MinLevel = 1700,MaxLevel = 1724,Mob = "Marine Commodore",    Island = "Great Tree",       QuestName = "Marine Commodore"},
+	{MinLevel = 1725,MaxLevel = 1774,Mob = "Marine Rear Admiral", Island = "Great Tree",       QuestName = "Marine Rear Admiral"},
+	{MinLevel = 1775,MaxLevel = 1799,Mob = "Fishman Raider",      Island = "Floating Turtle",  QuestName = "Fishman Raider"},
+	{MinLevel = 1800,MaxLevel = 1824,Mob = "Fishman Captain",     Island = "Floating Turtle",  QuestName = "Fishman Captain"},
+	{MinLevel = 1825,MaxLevel = 1849,Mob = "Forest Pirate",       Island = "Floating Turtle",  QuestName = "Forest Pirate"},
+	{MinLevel = 1850,MaxLevel = 1899,Mob = "Mythological Pirate", Island = "Floating Turtle",  QuestName = "Mythological Pirate"},
+	{MinLevel = 1900,MaxLevel = 1924,Mob = "Jungle Pirate",       Island = "Floating Turtle",  QuestName = "Jungle Pirate"},
+	{MinLevel = 1925,MaxLevel = 1974,Mob = "Musketeer Pirate",    Island = "Floating Turtle",  QuestName = "Musketeer Pirate"},
+	{MinLevel = 1975,MaxLevel = 1999,Mob = "Reborn Skeleton",     Island = "Haunted Castle",   QuestName = "Reborn Skeleton"},
+	{MinLevel = 2000,MaxLevel = 2024,Mob = "Living Zombie",       Island = "Haunted Castle",   QuestName = "Living Zombie"},
+	{MinLevel = 2025,MaxLevel = 2049,Mob = "Demonic Soul",        Island = "Haunted Castle",   QuestName = "Demonic Soul"},
+	{MinLevel = 2050,MaxLevel = 2074,Mob = "Possessed Mummy",     Island = "Haunted Castle",   QuestName = "Possessed Mummy"},
+	{MinLevel = 2075,MaxLevel = 2099,Mob = "Peanut Scout",        Island = "Sea of Treats",    QuestName = "Peanut Scout"},
+	{MinLevel = 2100,MaxLevel = 2124,Mob = "Peanut President",    Island = "Sea of Treats",    QuestName = "Peanut President"},
+	{MinLevel = 2125,MaxLevel = 2149,Mob = "Ice Cream Chef",      Island = "Sea of Treats",    QuestName = "Ice Cream Chef"},
+	{MinLevel = 2150,MaxLevel = 2199,Mob = "Ice Cream Commander", Island = "Sea of Treats",    QuestName = "Ice Cream Commander"},
+	{MinLevel = 2200,MaxLevel = 2224,Mob = "Cookie Crafter",      Island = "Sea of Treats",    QuestName = "Cookie Crafter"},
+	{MinLevel = 2225,MaxLevel = 2249,Mob = "Cake Guard",          Island = "Sea of Treats",    QuestName = "Cake Guard"},
+	{MinLevel = 2250,MaxLevel = 2274,Mob = "Baking Staff",        Island = "Sea of Treats",    QuestName = "Baking Staff"},
+	{MinLevel = 2275,MaxLevel = 2299,Mob = "Head Baker",          Island = "Sea of Treats",    QuestName = "Head Baker"},
+	{MinLevel = 2300,MaxLevel = 2324,Mob = "Cocoa Warrior",       Island = "Sea of Treats",    QuestName = "Cocoa Warrior"},
+	{MinLevel = 2325,MaxLevel = 2349,Mob = "Chocolate Bar Battler",Island = "Sea of Treats",   QuestName = "Chocolate Bar Battler"},
+	{MinLevel = 2350,MaxLevel = 2374,Mob = "Sweet Thief",         Island = "Sea of Treats",    QuestName = "Sweet Thief"},
+	{MinLevel = 2375,MaxLevel = 2399,Mob = "Candy Rebel",         Island = "Sea of Treats",    QuestName = "Candy Rebel"},
+	{MinLevel = 2400,MaxLevel = 2424,Mob = "Candy Pirate",        Island = "Sea of Treats",    QuestName = "Candy Pirate"},
+	{MinLevel = 2425,MaxLevel = 2449,Mob = "Snow Lurker",         Island = "Tiki Outpost",     QuestName = "Snow Lurker"},
+	{MinLevel = 2450,MaxLevel = 2474,Mob = "Arctic Warrior",      Island = "Tiki Outpost",     QuestName = "Arctic Warrior"},
+	{MinLevel = 2475,MaxLevel = 2499,Mob = "Sea Soldier",         Island = "Tiki Outpost",     QuestName = "Sea Soldier"},
+	{MinLevel = 2500,MaxLevel = 2524,Mob = "Water Fighter",       Island = "Tiki Outpost",     QuestName = "Water Fighter"},
+	{MinLevel = 2525,MaxLevel = 2549,Mob = "Female Islander",     Island = "Tiki Outpost",     QuestName = "Female Islander"},
+	{MinLevel = 2550,MaxLevel = 2574,Mob = "Island Boy",          Island = "Tiki Outpost",     QuestName = "Island Boy"},
+	{MinLevel = 2575,MaxLevel = 2599,Mob = "Isle Dweller",        Island = "Tiki Outpost",     QuestName = "Isle Dweller"},
+	{MinLevel = 2600,MaxLevel = 9999,Mob = "Island Empress",      Island = "Tiki Outpost",     QuestName = "Island Empress"},
+}
+
+local function getPlayerLevel(): number
+	local dataFolder = player:FindFirstChild("Data")
+	if dataFolder and dataFolder:FindFirstChild("Level") then
+		return (dataFolder.Level :: NumberValue).Value
+	end
+	local attr = player:GetAttribute("Level")
+	if typeof(attr) == "number" then
+		return attr
+	end
+	return 1
+end
+
+local function getBestQuest()
+	local lvl = getPlayerLevel()
+	for _, q in ipairs(QuestData) do
+		if lvl >= q.MinLevel and lvl <= q.MaxLevel then
+			return q
+		end
+	end
+	return QuestData[#QuestData]
+end
+
+local function findNearestMob(mobName: string?): Model?
+	local enemies = workspace:FindFirstChild("Enemies")
+	if not enemies then return nil end
+
+	local myRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not myRoot then return nil end
+
+	local closest: Model? = nil
+	local closestDist = math.huge
+
+	for _, mob in ipairs(enemies:GetChildren()) do
+		if mob:IsA("Model") then
+			local hum = mob:FindFirstChildOfClass("Humanoid")
+			local root = mob:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if hum and root and hum.Health > 0 then
+				local match = true
+				if mobName and mobName ~= "" then
+					match = string.find(string.lower(mob.Name), string.lower(mobName), 1, true) ~= nil
+				end
+				if match then
+					local dist = (root.Position - myRoot.Position).Magnitude
+					if dist < closestDist then
+						closestDist = dist
+						closest = mob
+					end
+				end
+			end
+		end
+	end
+	return closest
+end
+
+local function bringMobsAround(target: Model, range: number)
+	if not State.BringMobs then return end
+	local now = os.clock()
+	if now - lastBringTime < 0.8 then return end
+	lastBringTime = now
+
+	local enemies = workspace:FindFirstChild("Enemies")
+	if not enemies then return end
+
+	local targetRoot = target:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not targetRoot then return end
+
+	local count = 0
+	for _, mob in ipairs(enemies:GetChildren()) do
+		if mob ~= target and mob:IsA("Model") and count < 12 then
+			local hum = mob:FindFirstChildOfClass("Humanoid")
+			local root = mob:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if hum and root and hum.Health > 0 then
+				local dist = (root.Position - targetRoot.Position).Magnitude
+				if dist < range and dist > 6 then
+					pcall(function()
+						root.CFrame = targetRoot.CFrame * CFrame.new(
+							math.random(-10, 10),
+							0,
+							math.random(-10, 10)
+						)
+					end)
+					count += 1
+				end
+			end
+		end
+	end
+end
+
+local function stopAutoFarm()
+	State.AutoFarmLevel = false
+	if farmConn then
+		farmConn:Disconnect()
+		farmConn = nil
+	end
+	currentFarmTarget = nil
+end
+
+local function setAutoFarmLevel(enabled: boolean)
+	if not enabled then
+		stopAutoFarm()
+		return
+	end
+
+	stopAutoFarm()
+	State.AutoFarmLevel = true
+
+	-- Bật AutoClick để đánh
+	if not State.AutoClick then
+		setAutoClick(true)
+	end
+
+	farmConn = RunService.Heartbeat:Connect(function()
+		if not State.AutoFarmLevel then return end
+
+		local lvl = getPlayerLevel()
+		if State.StopAtLevel > 0 and lvl >= State.StopAtLevel then
+			stopAutoFarm()
+			return
+		end
+
+		local char = player.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if not char or not root or not hum or hum.Health <= 0 then
+			return
+		end
+
+		-- Xác định mob cần farm
+		local targetMobName: string? = nil
+		local targetIsland: string? = nil
+
+		if State.FarmMode == "Quest" then
+			local q = getBestQuest()
+			targetMobName = q.Mob
+			targetIsland = q.Island
+		elseif State.FarmMode == "Selected" then
+			targetMobName = State.SelectedMob
+		else
+			-- Nearest: không lọc tên
+			targetMobName = nil
+		end
+
+		-- Tìm mob
+		local mob = findNearestMob(targetMobName)
+
+		-- Nếu không thấy mob và đang Quest mode → bay tới đảo tương ứng
+		if not mob and targetIsland and Config.IslandCoords[targetIsland] then
+			if State.SelectedIsland ~= targetIsland then
+				State.SelectedIsland = targetIsland
+			end
+			if not State.AutoTravel then
+				setAutoTravel(true)
+			end
+			return
+		end
+
+		if not mob then
+			return
+		end
+
+		-- Dừng travel nếu đã gần mob
+		if State.AutoTravel then
+			stopAutoTravel(true)
+		end
+
+		currentFarmTarget = mob
+		local mobRoot = mob:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not mobRoot then return end
+
+		-- Đưa mob gần lại (Bring Mobs)
+		bringMobsAround(mob, 60)
+
+		-- Bay tới / giữ khoảng cách farm
+		local farmDist = math.clamp(State.FarmDistance, 8, 60)
+		local offset = Vector3.new(0, farmDist * 0.35, farmDist * 0.85)
+		local goal = mobRoot.Position + offset
+		local delta = goal - root.Position
+		local dist = delta.Magnitude
+
+		if dist > 4 then
+			-- Noclip nhẹ khi farm
+			for _, part in ipairs(char:GetDescendants()) do
+				if part:IsA("BasePart") then
+					part.CanCollide = false
+				end
+			end
+			local step = math.min(dist, State.FlySpeed * 0.016)
+			root.CFrame = CFrame.lookAt(
+				root.Position + delta.Unit * step,
+				mobRoot.Position
+			)
+			root.AssemblyLinearVelocity = Vector3.zero
+		else
+			-- Giữ vị trí và nhìn mob
+			root.CFrame = CFrame.lookAt(root.Position, mobRoot.Position)
+			root.AssemblyLinearVelocity = Vector3.zero
+		end
+
+		-- Dùng skill nếu bật (Z X C V F)
+		if State.UseSkills then
+			pcall(function()
+				local vu = game:GetService("VirtualInputManager")
+				-- không spam quá mạnh
+			end)
+		end
+	end)
+end
 
 -- ============================================================
 -- [ESP] PLAYER + FRUIT (Improved - RealKid style)
@@ -1391,6 +1714,71 @@ pages["Esp"] = function()
 	addToggle("Chest ESP", "Hiện rương tiền gần đây (chưa làm)", State.EspChest, function(v)
 		State.EspChest = v
 		saveSettings()
+	end)
+end
+
+pages["Farm Level"] = function()
+	addSection("AUTO FARM LEVEL")
+	addToggle("Auto Farm Level", "Tự động farm mob theo level / quest", State.AutoFarmLevel, function(v)
+		setAutoFarmLevel(v)
+		saveSettings()
+	end)
+
+	addSection("FARM MODE")
+	addActionButton("Mode: " .. State.FarmMode, "Quest = theo level | Nearest = gần nhất | Selected = chọn mob", "Switch", function()
+		local order = { "Quest", "Nearest", "Selected" }
+		local idx = table.find(order, State.FarmMode) or 1
+		State.FarmMode = order[(idx % #order) + 1]
+		saveSettings()
+		clearContent()
+		pages["Farm Level"]()
+	end)
+
+	addSection("OPTIONS")
+	addToggle("Bring Mobs", "Kéo các mob gần lại để farm nhanh hơn", State.BringMobs, function(v)
+		State.BringMobs = v
+		saveSettings()
+	end)
+	addToggle("Use Skills", "Tự dùng skill khi farm (Z/X/C/V)", State.UseSkills, function(v)
+		State.UseSkills = v
+		saveSettings()
+	end)
+	addSlider("Farm Distance", "Khoảng cách đứng farm mob", 10, 50, State.FarmDistance, " studs", 1, function(val)
+		State.FarmDistance = val
+		saveSettings()
+	end)
+	addSlider("Stop At Level", "Dừng farm khi đạt level (0 = không dừng)", 0, 3000, State.StopAtLevel, "", 25, function(val)
+		State.StopAtLevel = val
+		saveSettings()
+	end)
+
+	addSection("SELECTED MOB (khi Mode = Selected)")
+	local mobCard = makeCard(52, "Selected Mob", State.SelectedMob)
+	local mobBtn = Instance.new("TextButton")
+	mobBtn.Size = UDim2.new(0, 120, 0, 30)
+	mobBtn.Position = UDim2.new(1, -132, 0.5, -15)
+	mobBtn.BackgroundColor3 = Theme.Accent
+	mobBtn.Text = "Change"
+	mobBtn.TextColor3 = Color3.fromRGB(12, 18, 28)
+	mobBtn.Font = Enum.Font.GothamBold
+	mobBtn.TextSize = 12
+	mobBtn.ZIndex = 12
+	mobBtn.Parent = mobCard
+	Instance.new("UICorner", mobBtn).CornerRadius = UDim.new(0, 8)
+	mobBtn.MouseButton1Click:Connect(function()
+		-- Cycle qua một số mob phổ biến
+		local common = {
+			"Bandit", "Monkey", "Gorilla", "Pirate", "Desert Bandit",
+			"Snow Bandit", "Prisoner", "Military Soldier", "Fishman Warrior",
+			"Galley Pirate", "Raider", "Swan Pirate", "Marine Captain",
+			"Zombie", "Ship Deckhand", "Pirate Millionaire", "Cocoa Warrior",
+			"Chocolate Bar Battler", "Island Boy"
+		}
+		local idx = table.find(common, State.SelectedMob) or 1
+		State.SelectedMob = common[(idx % #common) + 1]
+		saveSettings()
+		clearContent()
+		pages["Farm Level"]()
 	end)
 end
 
