@@ -1,0 +1,1728 @@
+--!strict
+-- ============================================================
+--  KIETZ HUB | FULL SYSTEMATIZED LOCALSCRIPT (ROBLOX LUAU)
+--  Updated: ESP Player + Fruit
+-- ============================================================
+
+-- [1] SERVICES
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TeleportService = game:GetService("TeleportService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+if playerGui:FindFirstChild("KietZHub") then
+	playerGui.KietZHub:Destroy()
+end
+
+-- ============================================================
+-- [2] CONFIG
+-- ============================================================
+local Config = {
+	BrandName = "KietZ Hub",
+	BadgeText = "Blox Fruits",
+
+	ConfigFolder = "KietzHub",
+	ConfigFile = "KietzHub/settings.json",
+
+	FlySpeedMin = 100,
+	FlySpeedMax = 250,
+	FlySpeedDefault = 240,
+	SeaLevelY = 0,
+	SeaClearance = 6,
+	ArriveDistance = 10,
+
+	AutoClickInterval = 0.08,
+
+	SeaPlaceIds = {
+		Sea1 = 0,
+		Sea2 = 0,
+		Sea3 = 0,
+	},
+
+	SeaIslands = {
+		Sea1 = {
+			"Pirate Starter", "Marine Starter", "Jungle", "Pirate Village",
+			"Desert", "Frozen Village", "Marine Fortress", "Skylands",
+			"Prison", "Colosseum", "Magma Village", "Underwater City", "Fountain City",
+		},
+		Sea2 = {
+			"Kingdom of Rose", "Cafe", "Green Zone", "Graveyard", "Snow Mountain",
+			"Hot and Cold", "Cursed Ship", "Ice Castle", "Forgotten Island", "Dark Arena",
+		},
+		Sea3 = {
+			"Port Town", "Hydra Island", "Great Tree", "Floating Turtle",
+			"Castle on the Sea", "Haunted Castle", "Sea of Treats", "Tiki Outpost",
+		},
+	},
+
+	IslandCoords = {
+		["Pirate Starter"] = CFrame.new(1050, 16, 1550),
+		["Marine Starter"] = CFrame.new(-2600, 24, 2050),
+		["Jungle"] = CFrame.new(-1612, 37, 146),
+		["Pirate Village"] = CFrame.new(-1181, 5, 3803),
+		["Desert"] = CFrame.new(944, 7, 4373),
+		["Frozen Village"] = CFrame.new(1348, 87, -1325),
+		["Marine Fortress"] = CFrame.new(-5036, 315, 4345),
+		["Skylands"] = CFrame.new(-4869, 718, -2622),
+		["Prison"] = CFrame.new(4854, 6, 736),
+		["Colosseum"] = CFrame.new(-1576, 8, -2985),
+		["Magma Village"] = CFrame.new(-5231, 9, 8467),
+		["Underwater City"] = CFrame.new(61164, 18, 1567),
+		["Fountain City"] = CFrame.new(5127, 60, 4105),
+		["Kingdom of Rose"] = CFrame.new(-390, 73, 298),
+		["Cafe"] = CFrame.new(-385, 73, 295),
+		["Green Zone"] = CFrame.new(-2448, 73, -3210),
+		["Graveyard"] = CFrame.new(-5622, 492, -781),
+		["Snow Mountain"] = CFrame.new(753, 408, -5274),
+		["Hot and Cold"] = CFrame.new(-5450, 16, -5202),
+		["Cursed Ship"] = CFrame.new(923, 125, 32853),
+		["Ice Castle"] = CFrame.new(6148, 294, -6741),
+		["Forgotten Island"] = CFrame.new(-3032, 318, -10075),
+		["Dark Arena"] = CFrame.new(3780, 23, -3498),
+		["Port Town"] = CFrame.new(-290, 44, 5580),
+		["Hydra Island"] = CFrame.new(5228, 604, 345),
+		["Great Tree"] = CFrame.new(2681, 1682, -7190),
+		["Floating Turtle"] = CFrame.new(-13274, 332, -7762),
+		["Castle on the Sea"] = CFrame.new(-5543, 314, -2962),
+		["Haunted Castle"] = CFrame.new(-9515, 142, 5786),
+		["Sea of Treats"] = CFrame.new(-2025, 37, -12025),
+		["Tiki Outpost"] = CFrame.new(-16234, 9, 439),
+	} :: { [string]: CFrame },
+
+	Themes = {
+		Ice = {
+			Backdrop = Color3.fromRGB(22, 28, 38),
+			Sidebar = Color3.fromRGB(17, 22, 31),
+			TopBar = Color3.fromRGB(20, 26, 36),
+			Card = Color3.fromRGB(30, 38, 52),
+			CardHover = Color3.fromRGB(39, 49, 66),
+			Accent = Color3.fromRGB(115, 175, 255),
+			Text = Color3.fromRGB(238, 243, 250),
+			Muted = Color3.fromRGB(145, 158, 176),
+			Stroke = Color3.fromRGB(64, 78, 99),
+		},
+		Midnight = {
+			Backdrop = Color3.fromRGB(15, 17, 24),
+			Sidebar = Color3.fromRGB(11, 13, 19),
+			TopBar = Color3.fromRGB(14, 16, 23),
+			Card = Color3.fromRGB(24, 28, 39),
+			CardHover = Color3.fromRGB(33, 38, 52),
+			Accent = Color3.fromRGB(130, 145, 255),
+			Text = Color3.fromRGB(238, 240, 248),
+			Muted = Color3.fromRGB(136, 144, 166),
+			Stroke = Color3.fromRGB(54, 62, 84),
+		},
+		Ocean = {
+			Backdrop = Color3.fromRGB(14, 28, 38),
+			Sidebar = Color3.fromRGB(10, 21, 30),
+			TopBar = Color3.fromRGB(12, 25, 35),
+			Card = Color3.fromRGB(21, 41, 55),
+			CardHover = Color3.fromRGB(28, 53, 70),
+			Accent = Color3.fromRGB(56, 212, 225),
+			Text = Color3.fromRGB(234, 248, 252),
+			Muted = Color3.fromRGB(132, 168, 182),
+			Stroke = Color3.fromRGB(48, 86, 108),
+		},
+	},
+
+	ColorPresets = {
+		Color3.fromRGB(255, 255, 255),
+		Color3.fromRGB(140, 215, 255),
+		Color3.fromRGB(255, 175, 205),
+		Color3.fromRGB(255, 165, 85),
+		Color3.fromRGB(120, 255, 185),
+	},
+
+	TabOrder = {
+		"Esp",
+		"Fruits / Raid",
+		"Teleport island",
+		"Stats",
+		"Sea Event",
+		"Settings",
+		"Discord Webhook",
+		"UI Settings",
+	},
+}
+
+-- ============================================================
+-- [3] RUNTIME STATE
+-- ============================================================
+local State = {
+	SelectedIsland = "none",
+	AutoTravel = false,
+	FlySpeed = Config.FlySpeedDefault,
+	EspPlayer = false,
+	EspFruit = false,
+	EspChest = false,
+	AutoStoreFruit = false,
+	AutoRaid = false,
+	AutoStatsMelee = false,
+	AutoStatsDefense = false,
+	AutoStatsSword = false,
+	AutoStatsFruit = false,
+	AutoSeaBeast = false,
+	AutoShipRaid = false,
+	AutoClick = false,
+	FastAttack = false,
+	AntiAFK = true,
+	WebhookUrl = "",
+	WebhookNotify = false,
+	Theme = "Ice",
+	TransparencyPct = 10,
+	ToggleKey = Enum.KeyCode.LeftControl,
+	EnableEffects = false,
+	Effect = "None",
+	Area = "Window",
+	Amount = 38,
+	Speed = 1,
+	ColorIndex = 1,
+}
+
+local Theme = Config.Themes[State.Theme]
+
+-- ============================================================
+-- [4] SAVE / LOAD SETTINGS
+-- ============================================================
+local function canUseFileSystem(): boolean
+	return typeof(writefile) == "function"
+		and typeof(readfile) == "function"
+		and typeof(isfile) == "function"
+end
+
+local function ensureConfigFolder()
+	if typeof(isfolder) == "function" and typeof(makefolder) == "function" then
+		if not isfolder(Config.ConfigFolder) then
+			pcall(makefolder, Config.ConfigFolder)
+		end
+	end
+end
+
+local function saveSettings()
+	if not canUseFileSystem() then return end
+	ensureConfigFolder()
+
+	local data = {
+		SelectedIsland = State.SelectedIsland,
+		FlySpeed = State.FlySpeed,
+		EspPlayer = State.EspPlayer,
+		EspFruit = State.EspFruit,
+		EspChest = State.EspChest,
+		AutoStoreFruit = State.AutoStoreFruit,
+		AutoRaid = State.AutoRaid,
+		AutoStatsMelee = State.AutoStatsMelee,
+		AutoStatsDefense = State.AutoStatsDefense,
+		AutoStatsSword = State.AutoStatsSword,
+		AutoStatsFruit = State.AutoStatsFruit,
+		AutoSeaBeast = State.AutoSeaBeast,
+		AutoShipRaid = State.AutoShipRaid,
+		AutoClick = State.AutoClick,
+		FastAttack = State.FastAttack,
+		AntiAFK = State.AntiAFK,
+		WebhookUrl = State.WebhookUrl,
+		WebhookNotify = State.WebhookNotify,
+		Theme = State.Theme,
+		TransparencyPct = State.TransparencyPct,
+		ToggleKey = State.ToggleKey.Name,
+		EnableEffects = State.EnableEffects,
+		Effect = State.Effect,
+		Area = State.Area,
+		Amount = State.Amount,
+		Speed = State.Speed,
+		ColorIndex = State.ColorIndex,
+	}
+
+	pcall(function()
+		writefile(Config.ConfigFile, HttpService:JSONEncode(data))
+	end)
+end
+
+local function loadSettings()
+	if not canUseFileSystem() then return end
+	if not isfile(Config.ConfigFile) then return end
+
+	local ok, decoded = pcall(function()
+		return HttpService:JSONDecode(readfile(Config.ConfigFile))
+	end)
+	if not ok or typeof(decoded) ~= "table" then return end
+
+	for key, val in pairs(decoded) do
+		if key == "ToggleKey" and typeof(val) == "string" then
+			local keyCode = (Enum.KeyCode :: any)[val]
+			if keyCode then
+				State.ToggleKey = keyCode
+			end
+		elseif State[key] ~= nil and typeof(State[key]) == typeof(val) then
+			State[key] = val
+		end
+	end
+
+	State.FlySpeed = math.clamp(State.FlySpeed, Config.FlySpeedMin, Config.FlySpeedMax)
+	State.TransparencyPct = math.clamp(State.TransparencyPct, 0, 80)
+	State.Amount = math.clamp(State.Amount, 10, 100)
+	State.Speed = math.clamp(State.Speed, 0.5, 3)
+	if not Config.Themes[State.Theme] then
+		State.Theme = "Ice"
+	end
+	Theme = Config.Themes[State.Theme]
+end
+
+local function resetSettingsFile()
+	if typeof(delfile) == "function" and typeof(isfile) == "function" and isfile(Config.ConfigFile) then
+		pcall(delfile, Config.ConfigFile)
+	end
+end
+
+loadSettings()
+
+-- ============================================================
+-- [5] SEA DETECTION & SAFE AUTO TRAVEL ENGINE
+-- ============================================================
+local function detectCurrentSea(): string
+	if Config.SeaPlaceIds.Sea1 ~= 0 and game.PlaceId == Config.SeaPlaceIds.Sea1 then return "Sea1" end
+	if Config.SeaPlaceIds.Sea2 ~= 0 and game.PlaceId == Config.SeaPlaceIds.Sea2 then return "Sea2" end
+	if Config.SeaPlaceIds.Sea3 ~= 0 and game.PlaceId == Config.SeaPlaceIds.Sea3 then return "Sea3" end
+
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if root then
+		local pos = root.Position
+		if pos.Z < -9000 or pos.X < -12000 or (pos.Y > 1500 and pos.Z < -6000) then
+			return "Sea3"
+		elseif pos.Z < -3000 or pos.Z > 28000 then
+			return "Sea2"
+		end
+	end
+	return "Sea1"
+end
+
+local travelConn: RBXScriptConnection? = nil
+local auraBox: SelectionBox? = nil
+local savedCollide: { [BasePart]: boolean } = {}
+local autoTravelSetter: ((boolean) -> ())? = nil
+
+local function clearAura()
+	if auraBox then
+		auraBox:Destroy()
+		auraBox = nil
+	end
+end
+
+local function restorePhysics()
+	clearAura()
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+
+	if root then
+		root.Anchored = false
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
+	end
+	for part, wasCollide in pairs(savedCollide) do
+		if part and part.Parent then
+			part.CanCollide = wasCollide
+		end
+	end
+	table.clear(savedCollide)
+
+	if hum then
+		hum.PlatformStand = false
+		hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+	end
+end
+
+local function stopAutoTravel(updateSwitch: boolean)
+	State.AutoTravel = false
+	if travelConn then
+		travelConn:Disconnect()
+		travelConn = nil
+	end
+	restorePhysics()
+	if updateSwitch and autoTravelSetter then
+		autoTravelSetter(false)
+	end
+end
+
+local function setAutoTravel(enabled: boolean)
+	if not enabled then
+		stopAutoTravel(true)
+		return
+	end
+
+	local targetCF = Config.IslandCoords[State.SelectedIsland]
+	if not targetCF then
+		stopAutoTravel(true)
+		return
+	end
+
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not char or not root or not hum then
+		stopAutoTravel(true)
+		return
+	end
+
+	stopAutoTravel(false)
+	State.AutoTravel = true
+
+	table.clear(savedCollide)
+	for _, desc in ipairs(char:GetDescendants()) do
+		if desc:IsA("BasePart") then
+			savedCollide[desc] = desc.CanCollide
+			desc.CanCollide = false
+		end
+	end
+
+	local box = Instance.new("SelectionBox")
+	box.Name = "KietZTravelAura"
+	box.Adornee = char
+	box.Color3 = Color3.fromRGB(56, 212, 255)
+	box.LineThickness = 0.06
+	box.SurfaceTransparency = 0.75
+	box.SurfaceColor3 = Color3.fromRGB(56, 212, 255)
+	box.Parent = workspace
+	auraBox = box
+
+	hum.PlatformStand = true
+
+	travelConn = RunService.Heartbeat:Connect(function(dt)
+		if not State.AutoTravel then return end
+		local c = player.Character
+		local r = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local h = c and c:FindFirstChildOfClass("Humanoid")
+		if not c or not r or not h or h.Health <= 0 then
+			stopAutoTravel(true)
+			return
+		end
+
+		for _, desc in ipairs(c:GetDescendants()) do
+			if desc:IsA("BasePart") and desc.CanCollide then
+				desc.CanCollide = false
+			end
+		end
+
+		local minSafeY = Config.SeaLevelY + Config.SeaClearance
+		local goal = targetCF.Position + Vector3.new(0, 6, 0)
+		local targetPos = Vector3.new(goal.X, math.max(goal.Y, minSafeY), goal.Z)
+		local currentPos = r.Position
+		local delta = targetPos - currentPos
+		local dist = delta.Magnitude
+
+		if dist <= Config.ArriveDistance then
+			r.CFrame = CFrame.new(targetPos) * targetCF.Rotation
+			stopAutoTravel(true)
+			return
+		end
+
+		local step = math.min(dist, State.FlySpeed * dt)
+		local nextPos = currentPos + delta.Unit * step
+		if nextPos.Y < minSafeY then
+			nextPos = Vector3.new(nextPos.X, minSafeY, nextPos.Z)
+		end
+
+		r.AssemblyLinearVelocity = Vector3.zero
+		r.CFrame = CFrame.lookAt(nextPos, Vector3.new(targetPos.X, nextPos.Y, targetPos.Z))
+	end)
+end
+
+-- ============================================================
+-- [6] AUTO CLICK & HIDE ATTACK VFX
+-- ============================================================
+local autoClickConn: RBXScriptConnection? = nil
+local vfxDescConn: RBXScriptConnection? = nil
+local hiddenVfx: { [Instance]: any } = {}
+local lastClickTime = 0
+
+local function hideVfxInstance(inst: Instance)
+	if hiddenVfx[inst] ~= nil then return end
+
+	if inst:IsA("ParticleEmitter") or inst:IsA("Trail") or inst:IsA("Beam") or inst:IsA("Highlight") then
+		hiddenVfx[inst] = inst.Enabled
+		inst.Enabled = false
+	elseif inst:IsA("Explosion") then
+		hiddenVfx[inst] = inst.Visible
+		inst.Visible = false
+	elseif inst:IsA("BasePart") then
+		local n = string.lower(inst.Name)
+		if string.find(n, "slash") or string.find(n, "effect") or string.find(n, "vfx") or string.find(n, "hit") then
+			hiddenVfx[inst] = inst.Transparency
+			inst.Transparency = 1
+		end
+	end
+end
+
+local function restoreAllVfx()
+	for inst, oldVal in pairs(hiddenVfx) do
+		if inst and inst.Parent then
+			if inst:IsA("ParticleEmitter") or inst:IsA("Trail") or inst:IsA("Beam") or inst:IsA("Highlight") then
+				inst.Enabled = oldVal
+			elseif inst:IsA("Explosion") then
+				inst.Visible = oldVal
+			elseif inst:IsA("BasePart") then
+				inst.Transparency = oldVal
+			end
+		end
+	end
+	table.clear(hiddenVfx)
+end
+
+local function stopAutoClick()
+	State.AutoClick = false
+	if autoClickConn then
+		autoClickConn:Disconnect()
+		autoClickConn = nil
+	end
+	if vfxDescConn then
+		vfxDescConn:Disconnect()
+		vfxDescConn = nil
+	end
+	restoreAllVfx()
+end
+
+local function setAutoClick(enabled: boolean)
+	if not enabled then
+		stopAutoClick()
+		return
+	end
+
+	stopAutoClick()
+	State.AutoClick = true
+
+	local char = player.Character
+	if char then
+		for _, desc in ipairs(char:GetDescendants()) do
+			hideVfxInstance(desc)
+		end
+		vfxDescConn = char.DescendantAdded:Connect(function(desc)
+			if State.AutoClick then
+				hideVfxInstance(desc)
+			end
+		end)
+	end
+
+	autoClickConn = RunService.Heartbeat:Connect(function()
+		if not State.AutoClick then return end
+		local now = os.clock()
+		if now - lastClickTime < Config.AutoClickInterval then return end
+
+		local c = player.Character
+		local h = c and c:FindFirstChildOfClass("Humanoid")
+		if not c or not h or h.Health <= 0 then return end
+
+		local tool = c:FindFirstChildOfClass("Tool")
+		if tool then
+			lastClickTime = now
+			pcall(function()
+				tool:Activate()
+			end)
+		end
+	end)
+end
+
+player.CharacterAdded:Connect(function()
+	stopAutoTravel(true)
+	if State.AutoClick then
+		task.wait(0.2)
+		setAutoClick(true)
+	else
+		stopAutoClick()
+	end
+end)
+
+-- ============================================================
+-- [ESP] PLAYER + FRUIT
+-- ============================================================
+local espFolder = Instance.new("Folder")
+espFolder.Name = "KietZESP"
+espFolder.Parent = playerGui
+
+local playerEspObjects = {} -- [Player] = {highlight, billboard}
+local fruitEspObjects = {}  -- [Instance] = billboard
+
+local function clearPlayerEsp()
+	for plr, objs in pairs(playerEspObjects) do
+		if objs.highlight then objs.highlight:Destroy() end
+		if objs.billboard then objs.billboard:Destroy() end
+	end
+	table.clear(playerEspObjects)
+end
+
+local function clearFruitEsp()
+	for _, bb in pairs(fruitEspObjects) do
+		if bb then bb:Destroy() end
+	end
+	table.clear(fruitEspObjects)
+end
+
+local function createPlayerEsp(plr: Player)
+	if plr == player then return end
+	if playerEspObjects[plr] then return end
+
+	local char = plr.Character
+	if not char then return end
+	local root = char:FindFirstChild("HumanoidRootPart")
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if not root or not hum then return end
+
+	local highlight = Instance.new("Highlight")
+	highlight.Name = "KietZPlayerHL"
+	highlight.Adornee = char
+	highlight.FillColor = Color3.fromRGB(115, 175, 255)
+	highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+	highlight.FillTransparency = 0.65
+	highlight.OutlineTransparency = 0
+	highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	highlight.Parent = espFolder
+
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "KietZPlayerBB"
+	bb.Adornee = root
+	bb.Size = UDim2.new(0, 160, 0, 50)
+	bb.StudsOffset = Vector3.new(0, 3.2, 0)
+	bb.AlwaysOnTop = true
+	bb.MaxDistance = 2000
+	bb.Parent = espFolder
+
+	local nameLbl = Instance.new("TextLabel")
+	nameLbl.Size = UDim2.new(1, 0, 0, 18)
+	nameLbl.BackgroundTransparency = 1
+	nameLbl.Text = plr.DisplayName
+	nameLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+	nameLbl.TextStrokeTransparency = 0.4
+	nameLbl.Font = Enum.Font.GothamBold
+	nameLbl.TextSize = 14
+	nameLbl.Parent = bb
+
+	local infoLbl = Instance.new("TextLabel")
+	infoLbl.Size = UDim2.new(1, 0, 0, 16)
+	infoLbl.Position = UDim2.new(0, 0, 0, 18)
+	infoLbl.BackgroundTransparency = 1
+	infoLbl.Text = ""
+	infoLbl.TextColor3 = Color3.fromRGB(180, 220, 255)
+	infoLbl.TextStrokeTransparency = 0.5
+	infoLbl.Font = Enum.Font.Gotham
+	infoLbl.TextSize = 12
+	infoLbl.Parent = bb
+
+	playerEspObjects[plr] = {
+		highlight = highlight,
+		billboard = bb,
+		info = infoLbl,
+		root = root,
+		hum = hum,
+	}
+end
+
+local function updatePlayerEsp()
+	if not State.EspPlayer then
+		clearPlayerEsp()
+		return
+	end
+
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= player and plr.Character then
+			createPlayerEsp(plr)
+		end
+	end
+
+	local myRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	for plr, objs in pairs(playerEspObjects) do
+		if not plr.Parent or not plr.Character or not objs.root or not objs.root.Parent then
+			if objs.highlight then objs.highlight:Destroy() end
+			if objs.billboard then objs.billboard:Destroy() end
+			playerEspObjects[plr] = nil
+		else
+			local dist = myRoot and math.floor((objs.root.Position - myRoot.Position).Magnitude) or 0
+			local hp = objs.hum and math.floor(objs.hum.Health) or 0
+			local maxHp = objs.hum and math.floor(objs.hum.MaxHealth) or 0
+			objs.info.Text = string.format("%d / %d HP  |  %dm", hp, maxHp, dist)
+		end
+	end
+end
+
+local function isFruit(obj: Instance): boolean
+	if not obj:IsA("Model") and not obj:IsA("BasePart") then return false end
+	local name = string.lower(obj.Name)
+	return string.find(name, "fruit") ~= nil
+		or string.find(name, "devil") ~= nil
+		or obj:GetAttribute("Fruit") ~= nil
+		or (obj:FindFirstChild("Handle") and string.find(string.lower(obj.Handle.Name), "fruit"))
+end
+
+local function createFruitEsp(fruit: Instance)
+	if fruitEspObjects[fruit] then return end
+
+	local part = fruit:IsA("BasePart") and fruit or fruit:FindFirstChildWhichIsA("BasePart")
+	if not part then return end
+
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "KietZFruitBB"
+	bb.Adornee = part
+	bb.Size = UDim2.new(0, 140, 0, 40)
+	bb.StudsOffset = Vector3.new(0, 2.5, 0)
+	bb.AlwaysOnTop = true
+	bb.MaxDistance = 3000
+	bb.Parent = espFolder
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(1, 0, 1, 0)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = "🍎 " .. fruit.Name
+	lbl.TextColor3 = Color3.fromRGB(255, 170, 80)
+	lbl.TextStrokeTransparency = 0.3
+	lbl.Font = Enum.Font.GothamBold
+	lbl.TextSize = 14
+	lbl.Parent = bb
+
+	fruitEspObjects[fruit] = bb
+end
+
+local function updateFruitEsp()
+	if not State.EspFruit then
+		clearFruitEsp()
+		return
+	end
+
+	for _, obj in ipairs(workspace:GetDescendants()) do
+		if isFruit(obj) then
+			createFruitEsp(obj)
+		end
+	end
+
+	for fruit, bb in pairs(fruitEspObjects) do
+		if not fruit or not fruit.Parent then
+			bb:Destroy()
+			fruitEspObjects[fruit] = nil
+		end
+	end
+end
+
+local espConn: RBXScriptConnection? = nil
+
+local function startEspLoop()
+	if espConn then return end
+	espConn = RunService.Heartbeat:Connect(function()
+		if State.EspPlayer then
+			updatePlayerEsp()
+		else
+			clearPlayerEsp()
+		end
+
+		if State.EspFruit then
+			updateFruitEsp()
+		else
+			clearFruitEsp()
+		end
+	end)
+end
+
+local function stopEspLoop()
+	if espConn then
+		espConn:Disconnect()
+		espConn = nil
+	end
+	clearPlayerEsp()
+	clearFruitEsp()
+end
+
+local function setEspPlayer(enabled: boolean)
+	State.EspPlayer = enabled
+	if enabled then
+		startEspLoop()
+	elseif not State.EspFruit then
+		stopEspLoop()
+	end
+end
+
+local function setEspFruit(enabled: boolean)
+	State.EspFruit = enabled
+	if enabled then
+		startEspLoop()
+	elseif not State.EspPlayer then
+		stopEspLoop()
+	end
+end
+
+Players.PlayerRemoving:Connect(function(plr)
+	if playerEspObjects[plr] then
+		local objs = playerEspObjects[plr]
+		if objs.highlight then objs.highlight:Destroy() end
+		if objs.billboard then objs.billboard:Destroy() end
+		playerEspObjects[plr] = nil
+	end
+end)
+
+player.CharacterAdded:Connect(function()
+	if State.EspPlayer or State.EspFruit then
+		task.wait(0.5)
+		startEspLoop()
+	end
+end)
+
+-- ============================================================
+-- [7] UI SHELL
+-- ============================================================
+local Gui = Instance.new("ScreenGui")
+Gui.Name = "KietZHub"
+Gui.ResetOnSpawn = false
+Gui.IgnoreGuiInset = true
+Gui.Parent = playerGui
+
+local ScreenParticleLayer = Instance.new("Frame")
+ScreenParticleLayer.Name = "ScreenParticles"
+ScreenParticleLayer.Size = UDim2.fromScale(1, 1)
+ScreenParticleLayer.BackgroundTransparency = 1
+ScreenParticleLayer.ZIndex = 2
+ScreenParticleLayer.Visible = false
+ScreenParticleLayer.Parent = Gui
+
+local Window = Instance.new("Frame")
+Window.Name = "Window"
+Window.Size = UDim2.new(0, 740, 0, 456)
+Window.Position = UDim2.new(0.5, -370, 0.5, -228)
+Window.BackgroundColor3 = Theme.Backdrop
+Window.BackgroundTransparency = State.TransparencyPct / 100
+Window.BorderSizePixel = 0
+Window.ClipsDescendants = true
+Window.ZIndex = 5
+Window.Parent = Gui
+Instance.new("UICorner", Window).CornerRadius = UDim.new(0, 16)
+local winStroke = Instance.new("UIStroke", Window)
+winStroke.Color = Theme.Stroke
+winStroke.Thickness = 1.2
+winStroke.Transparency = 0.25
+
+local WindowParticleLayer = Instance.new("Frame")
+WindowParticleLayer.Name = "WindowParticles"
+WindowParticleLayer.Size = UDim2.fromScale(1, 1)
+WindowParticleLayer.BackgroundTransparency = 1
+WindowParticleLayer.ZIndex = 6
+WindowParticleLayer.Visible = false
+WindowParticleLayer.Parent = Window
+
+local ToggleBtn = Instance.new("TextButton")
+ToggleBtn.Name = "KietZToggleBtn"
+ToggleBtn.Size = UDim2.new(0, 114, 0, 36)
+ToggleBtn.Position = UDim2.new(0, 18, 0.5, -18)
+ToggleBtn.BackgroundColor3 = Theme.Sidebar
+ToggleBtn.BackgroundTransparency = 0.1
+ToggleBtn.Text = "Ẩn Menu"
+ToggleBtn.TextColor3 = Theme.Accent
+ToggleBtn.Font = Enum.Font.GothamBold
+ToggleBtn.TextSize = 12
+ToggleBtn.Active = true
+ToggleBtn.Draggable = true
+ToggleBtn.ZIndex = 50
+ToggleBtn.Parent = Gui
+Instance.new("UICorner", ToggleBtn).CornerRadius = UDim.new(0, 10)
+local toggleStroke = Instance.new("UIStroke", ToggleBtn)
+toggleStroke.Color = Theme.Accent
+toggleStroke.Thickness = 1.2
+toggleStroke.Transparency = 0.25
+
+local function setMenuVisible(visible: boolean)
+	Window.Visible = visible
+	ToggleBtn.Text = visible and "Ẩn Menu" or "Mở KietZ"
+end
+
+ToggleBtn.MouseButton1Click:Connect(function()
+	setMenuVisible(not Window.Visible)
+end)
+
+local Sidebar = Instance.new("Frame")
+Sidebar.Size = UDim2.new(0, 198, 1, 0)
+Sidebar.BackgroundColor3 = Theme.Sidebar
+Sidebar.BackgroundTransparency = 0.12
+Sidebar.BorderSizePixel = 0
+Sidebar.ZIndex = 10
+Sidebar.Parent = Window
+Instance.new("UICorner", Sidebar).CornerRadius = UDim.new(0, 16)
+
+local BrandLabel = Instance.new("TextLabel")
+BrandLabel.Size = UDim2.new(0, 108, 0, 32)
+BrandLabel.Position = UDim2.new(0, 14, 0, 12)
+BrandLabel.BackgroundTransparency = 1
+BrandLabel.Text = Config.BrandName
+BrandLabel.TextColor3 = Theme.Text
+BrandLabel.Font = Enum.Font.GothamBold
+BrandLabel.TextSize = 16
+BrandLabel.TextXAlignment = Enum.TextXAlignment.Left
+BrandLabel.ZIndex = 11
+BrandLabel.Parent = Sidebar
+
+local Badge = Instance.new("TextLabel")
+Badge.Size = UDim2.new(0, 66, 0, 22)
+Badge.Position = UDim2.new(0, 122, 0, 17)
+Badge.BackgroundColor3 = Theme.Card
+Badge.Text = Config.BadgeText
+Badge.TextColor3 = Theme.Muted
+Badge.Font = Enum.Font.GothamMedium
+Badge.TextSize = 10
+Badge.ZIndex = 11
+Badge.Parent = Sidebar
+Instance.new("UICorner", Badge).CornerRadius = UDim.new(0, 8)
+
+local NavList = Instance.new("ScrollingFrame")
+NavList.Size = UDim2.new(1, -14, 1, -94)
+NavList.Position = UDim2.new(0, 7, 0, 56)
+NavList.BackgroundTransparency = 1
+NavList.ScrollBarThickness = 3
+NavList.CanvasSize = UDim2.new(0, 0, 0, 0)
+NavList.AutomaticCanvasSize = Enum.AutomaticSize.Y
+NavList.ZIndex = 11
+NavList.Parent = Sidebar
+local navLayout = Instance.new("UIListLayout", NavList)
+navLayout.Padding = UDim.new(0, 4)
+
+local KeyHint = Instance.new("TextLabel")
+KeyHint.Size = UDim2.new(1, -16, 0, 28)
+KeyHint.Position = UDim2.new(0, 12, 1, -32)
+KeyHint.BackgroundTransparency = 1
+KeyHint.Text = State.ToggleKey.Name .. " to toggle"
+KeyHint.TextColor3 = Theme.Muted
+KeyHint.Font = Enum.Font.Gotham
+KeyHint.TextSize = 11
+KeyHint.TextXAlignment = Enum.TextXAlignment.Left
+KeyHint.ZIndex = 11
+KeyHint.Parent = Sidebar
+
+local TopBar = Instance.new("Frame")
+TopBar.Size = UDim2.new(1, -198, 0, 56)
+TopBar.Position = UDim2.new(0, 198, 0, 0)
+TopBar.BackgroundColor3 = Theme.TopBar
+TopBar.BackgroundTransparency = 0.25
+TopBar.BorderSizePixel = 0
+TopBar.ZIndex = 10
+TopBar.Parent = Window
+
+local SearchBox = Instance.new("TextBox")
+SearchBox.Size = UDim2.new(0, 224, 0, 34)
+SearchBox.Position = UDim2.new(1, -240, 0.5, -17)
+SearchBox.BackgroundColor3 = Theme.Card
+SearchBox.PlaceholderText = "Search functions..."
+SearchBox.PlaceholderColor3 = Theme.Muted
+SearchBox.Text = ""
+SearchBox.TextColor3 = Theme.Text
+SearchBox.Font = Enum.Font.Gotham
+SearchBox.TextSize = 12
+SearchBox.ClearTextOnFocus = false
+SearchBox.ZIndex = 11
+SearchBox.Parent = TopBar
+Instance.new("UICorner", SearchBox).CornerRadius = UDim.new(0, 10)
+
+local ContentArea = Instance.new("ScrollingFrame")
+ContentArea.Size = UDim2.new(1, -214, 1, -72)
+ContentArea.Position = UDim2.new(0, 206, 0, 64)
+ContentArea.BackgroundTransparency = 1
+ContentArea.ScrollBarThickness = 4
+ContentArea.ScrollBarImageColor3 = Theme.Accent
+ContentArea.CanvasSize = UDim2.new(0, 0, 0, 0)
+ContentArea.AutomaticCanvasSize = Enum.AutomaticSize.Y
+ContentArea.ZIndex = 10
+ContentArea.Parent = Window
+local contentLayout = Instance.new("UIListLayout", ContentArea)
+contentLayout.Padding = UDim.new(0, 8)
+
+-- ============================================================
+-- [8] PARTICLE EFFECTS ENGINE
+-- ============================================================
+local particles = {}
+
+local function clearParticles()
+	for _, p in ipairs(particles) do
+		if p.frame then p.frame:Destroy() end
+	end
+	table.clear(particles)
+end
+
+local function syncParticles()
+	clearParticles()
+	local enabled = State.EnableEffects and State.Effect ~= "None"
+	ScreenParticleLayer.Visible = enabled and (State.Area == "Screen")
+	WindowParticleLayer.Visible = enabled and (State.Area == "Window")
+	if not enabled then return end
+
+	local parent = (State.Area == "Screen") and ScreenParticleLayer or WindowParticleLayer
+	local color = Config.ColorPresets[State.ColorIndex] or Color3.fromRGB(255, 255, 255)
+
+	for _ = 1, math.clamp(State.Amount, 8, 120) do
+		local f = Instance.new("Frame")
+		f.BorderSizePixel = 0
+		f.BackgroundColor3 = color
+		f.ZIndex = (State.Area == "Screen") and 3 or 7
+		f.Parent = parent
+
+		local size, vx, vy, radius, transp = 4, 0, 60, 1, 0.25
+		if State.Effect == "Snow" then
+			size, vx, vy = math.random(4, 7), math.random(-20, 20), math.random(35, 70)
+		elseif State.Effect == "Rain" then
+			vx, vy, radius = -25, math.random(280, 420), 0
+			f.Size = UDim2.new(0, 2, 0, math.random(12, 22))
+		elseif State.Effect == "Sakura" then
+			size, vx, vy = math.random(6, 9), math.random(-35, -10), math.random(40, 75)
+			f.BackgroundColor3 = Color3.fromRGB(255, 182, 206)
+		elseif State.Effect == "Stars" then
+			size, vx, vy = math.random(3, 6), math.random(-12, 12), math.random(-12, 12)
+		elseif State.Effect == "Embers" then
+			size, vx, vy = math.random(3, 6), math.random(-25, 25), math.random(-85, -45)
+			f.BackgroundColor3 = Color3.fromRGB(255, 130, 55)
+		elseif State.Effect == "Bubbles" then
+			size, vx, vy, transp = math.random(8, 16), math.random(-18, 18), math.random(-65, -35), 0.65
+			local s = Instance.new("UIStroke", f)
+			s.Color = color
+			s.Thickness = 1.2
+		elseif State.Effect == "Fireflies" then
+			size, vx, vy = math.random(4, 7), math.random(-30, 30), math.random(-30, 30)
+			f.BackgroundColor3 = Color3.fromRGB(190, 255, 110)
+		end
+
+		if State.Effect ~= "Rain" then f.Size = UDim2.fromOffset(size, size) end
+		f.BackgroundTransparency = transp
+		if radius > 0 then Instance.new("UICorner", f).CornerRadius = UDim.new(1, 0) end
+
+		local sz = parent.AbsoluteSize
+		local sx = math.random() * math.max(sz.X, 400)
+		local sy = math.random() * math.max(sz.Y, 300)
+		f.Position = UDim2.fromOffset(sx, sy)
+		table.insert(particles, { frame = f, x = sx, y = sy, vx = vx, vy = vy, phase = math.random() * math.pi * 2 })
+	end
+end
+
+RunService.RenderStepped:Connect(function(dt)
+	if not State.EnableEffects or State.Effect == "None" then return end
+	local layer = (State.Area == "Screen") and ScreenParticleLayer or WindowParticleLayer
+	local w, h = math.max(layer.AbsoluteSize.X, 1), math.max(layer.AbsoluteSize.Y, 1)
+	for _, p in ipairs(particles) do
+		p.phase += dt * 2.5 * State.Speed
+		local sway = (State.Effect == "Snow" or State.Effect == "Sakura") and math.sin(p.phase) * 18 or 0
+		p.x += (p.vx + sway) * dt * State.Speed
+		p.y += p.vy * dt * State.Speed
+		if p.y > h + 24 then p.y = -20; p.x = math.random() * w end
+		if p.y < -24 then p.y = h + 20; p.x = math.random() * w end
+		if p.x > w + 24 then p.x = -20 end
+		if p.x < -24 then p.x = w + 20 end
+		p.frame.Position = UDim2.fromOffset(p.x, p.y)
+		if State.Effect == "Stars" or State.Effect == "Fireflies" then
+			p.frame.BackgroundTransparency = 0.2 + 0.6 * (0.5 + 0.5 * math.sin(p.phase))
+		end
+	end
+end)
+
+-- ============================================================
+-- [9] UI COMPONENT LIBRARY
+-- ============================================================
+local pages: { [string]: () -> () } = {}
+local navButtons: { [string]: TextButton } = {}
+local activeTab = "Teleport island"
+local searchRows: { { frame: GuiObject, key: string } } = {}
+
+local function clearContent()
+	autoTravelSetter = nil
+	for _, c in ipairs(ContentArea:GetChildren()) do
+		if not c:IsA("UIListLayout") then c:Destroy() end
+	end
+	table.clear(searchRows)
+end
+
+local function makeCard(height: number, title: string, desc: string?)
+	local card = Instance.new("Frame")
+	card.Size = UDim2.new(1, -6, 0, height)
+	card.BackgroundColor3 = Theme.Card
+	card.BorderSizePixel = 0
+	card.ZIndex = 11
+	card.Parent = ContentArea
+	Instance.new("UICorner", card).CornerRadius = UDim.new(0, 12)
+	local stroke = Instance.new("UIStroke", card)
+	stroke.Color = Theme.Stroke
+	stroke.Transparency = 0.55
+
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.new(1, -180, 0, 20)
+	t.Position = UDim2.new(0, 16, 0, desc and 10 or (height * 0.5 - 10))
+	t.BackgroundTransparency = 1
+	t.Text = title
+	t.TextColor3 = Theme.Text
+	t.Font = Enum.Font.GothamSemibold
+	t.TextSize = 13
+	t.TextXAlignment = Enum.TextXAlignment.Left
+	t.ZIndex = 12
+	t.Parent = card
+
+	if desc then
+		local d = Instance.new("TextLabel")
+		d.Size = UDim2.new(1, -180, 0, 16)
+		d.Position = UDim2.new(0, 16, 0, 32)
+		d.BackgroundTransparency = 1
+		d.Text = desc
+		d.TextColor3 = Theme.Muted
+		d.Font = Enum.Font.Gotham
+		d.TextSize = 11
+		d.TextXAlignment = Enum.TextXAlignment.Left
+		d.ZIndex = 12
+		d.Parent = card
+	end
+
+	return card, stroke
+end
+
+local function addSection(title: string)
+	local l = Instance.new("TextLabel")
+	l.Size = UDim2.new(1, -8, 0, 24)
+	l.BackgroundTransparency = 1
+	l.Text = string.upper(title)
+	l.TextColor3 = Theme.Muted
+	l.Font = Enum.Font.GothamBold
+	l.TextSize = 11
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	l.ZIndex = 11
+	l.Parent = ContentArea
+end
+
+local function addToggle(title: string, desc: string?, initial: boolean, onChange: ((boolean) -> ())?)
+	local card, cardStroke = makeCard(desc and 60 or 48, title, desc)
+	local isOn = initial
+
+	local statusLbl = Instance.new("TextLabel")
+	statusLbl.Size = UDim2.new(0, 36, 0, 20)
+	statusLbl.Position = UDim2.new(1, -108, 0.5, -10)
+	statusLbl.BackgroundTransparency = 1
+	statusLbl.Text = isOn and "ON" or "OFF"
+	statusLbl.TextColor3 = isOn and Theme.Accent or Theme.Muted
+	statusLbl.Font = Enum.Font.GothamBold
+	statusLbl.TextSize = 11
+	statusLbl.TextXAlignment = Enum.TextXAlignment.Right
+	statusLbl.ZIndex = 12
+	statusLbl.Parent = card
+
+	local pill = Instance.new("TextButton")
+	pill.Size = UDim2.new(0, 50, 0, 26)
+	pill.Position = UDim2.new(1, -64, 0.5, -13)
+	pill.BackgroundColor3 = isOn and Theme.Accent or Color3.fromRGB(54, 64, 82)
+	pill.Text = ""
+	pill.AutoButtonColor = false
+	pill.ZIndex = 12
+	pill.Parent = card
+	Instance.new("UICorner", pill).CornerRadius = UDim.new(1, 0)
+
+	local knob = Instance.new("Frame")
+	knob.Size = UDim2.fromOffset(20, 20)
+	knob.Position = isOn and UDim2.new(1, -23, 0.5, -10) or UDim2.new(0, 3, 0.5, -10)
+	knob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	knob.ZIndex = 13
+	knob.Parent = pill
+	Instance.new("UICorner", knob).CornerRadius = UDim.new(1, 0)
+
+	local function applyVisual(val: boolean)
+		isOn = val
+		statusLbl.Text = val and "ON" or "OFF"
+		TweenService:Create(statusLbl, TweenInfo.new(0.16), {
+			TextColor3 = val and Theme.Accent or Theme.Muted,
+		}):Play()
+		TweenService:Create(pill, TweenInfo.new(0.16), {
+			BackgroundColor3 = val and Theme.Accent or Color3.fromRGB(54, 64, 82),
+		}):Play()
+		TweenService:Create(knob, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Position = val and UDim2.new(1, -23, 0.5, -10) or UDim2.new(0, 3, 0.5, -10),
+		}):Play()
+		TweenService:Create(cardStroke, TweenInfo.new(0.18), {
+			Color = val and Theme.Accent or Theme.Stroke,
+			Transparency = val and 0.15 or 0.55,
+		}):Play()
+	end
+	applyVisual(initial)
+
+	pill.MouseButton1Click:Connect(function()
+		local nextState = not isOn
+		applyVisual(nextState)
+		if onChange then onChange(nextState) end
+	end)
+
+	table.insert(searchRows, { frame = card, key = string.lower(title .. " " .. (desc or "")) })
+	return applyVisual
+end
+
+local function addSlider(title: string, desc: string?, minVal: number, maxVal: number, current: number, suffix: string, step: number, onChange: ((number) -> ())?)
+	local card = makeCard(desc and 72 or 62, title, desc)
+
+	local valueBox = Instance.new("TextLabel")
+	valueBox.Size = UDim2.new(0, 92, 0, 24)
+	valueBox.Position = UDim2.new(1, -106, 0, 10)
+	valueBox.BackgroundColor3 = Theme.Sidebar
+	valueBox.Text = tostring(current) .. suffix
+	valueBox.TextColor3 = Theme.Accent
+	valueBox.Font = Enum.Font.GothamBold
+	valueBox.TextSize = 11
+	valueBox.ZIndex = 12
+	valueBox.Parent = card
+	Instance.new("UICorner", valueBox).CornerRadius = UDim.new(0, 7)
+
+	local track = Instance.new("Frame")
+	track.Size = UDim2.new(1, -32, 0, 6)
+	track.Position = UDim2.new(0, 16, 1, -18)
+	track.BackgroundColor3 = Theme.Sidebar
+	track.ZIndex = 12
+	track.Parent = card
+	Instance.new("UICorner", track).CornerRadius = UDim.new(1, 0)
+
+	local ratio = math.clamp((current - minVal) / (maxVal - minVal), 0, 1)
+	local fill = Instance.new("Frame")
+	fill.Size = UDim2.new(ratio, 0, 1, 0)
+	fill.BackgroundColor3 = Theme.Accent
+	fill.ZIndex = 13
+	fill.Parent = track
+	Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0)
+
+	local knob = Instance.new("Frame")
+	knob.Size = UDim2.fromOffset(14, 14)
+	knob.AnchorPoint = Vector2.new(0.5, 0.5)
+	knob.Position = UDim2.new(ratio, 0, 0.5, 0)
+	knob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	knob.ZIndex = 14
+	knob.Parent = track
+	Instance.new("UICorner", knob).CornerRadius = UDim.new(1, 0)
+
+	local draggingSlider = false
+	local function updateFromX(x: number)
+		local r = math.clamp((x - track.AbsolutePosition.X) / math.max(track.AbsoluteSize.X, 1), 0, 1)
+		local raw = minVal + r * (maxVal - minVal)
+		local snapped = math.clamp(math.floor((raw / step) + 0.5) * step, minVal, maxVal)
+		local norm = (snapped - minVal) / (maxVal - minVal)
+		fill.Size = UDim2.new(norm, 0, 1, 0)
+		knob.Position = UDim2.new(norm, 0, 0.5, 0)
+		valueBox.Text = tostring(snapped) .. suffix
+		if onChange then onChange(snapped) end
+	end
+
+	track.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			draggingSlider = true
+			updateFromX(input.Position.X)
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if draggingSlider and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			updateFromX(input.Position.X)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			draggingSlider = false
+		end
+	end)
+
+	table.insert(searchRows, { frame = card, key = string.lower(title .. " " .. (desc or "")) })
+end
+
+local function addActionButton(title: string, desc: string, buttonText: string, onClick: (() -> ())?)
+	local card = makeCard(56, title, desc)
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(0, 102, 0, 32)
+	btn.Position = UDim2.new(1, -114, 0.5, -16)
+	btn.BackgroundColor3 = Theme.Accent
+	btn.Text = buttonText
+	btn.TextColor3 = Color3.fromRGB(12, 18, 28)
+	btn.Font = Enum.Font.GothamBold
+	btn.TextSize = 12
+	btn.ZIndex = 12
+	btn.Parent = card
+	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 9)
+	btn.MouseButton1Click:Connect(function()
+		if onClick then onClick() end
+	end)
+	table.insert(searchRows, { frame = card, key = string.lower(title .. " " .. desc) })
+end
+
+local function addWorldCard(title: string, desc: string, seaNumber: number)
+	local card = Instance.new("TextButton")
+	card.Size = UDim2.new(1, -6, 0, 60)
+	card.BackgroundColor3 = Theme.Card
+	card.Text = ""
+	card.AutoButtonColor = false
+	card.ZIndex = 11
+	card.Parent = ContentArea
+	Instance.new("UICorner", card).CornerRadius = UDim.new(0, 12)
+	local st = Instance.new("UIStroke", card)
+	st.Color = Theme.Stroke
+	st.Transparency = 0.55
+
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.new(1, -50, 0, 22)
+	t.Position = UDim2.new(0, 16, 0, 10)
+	t.BackgroundTransparency = 1
+	t.Text = title
+	t.TextColor3 = Theme.Text
+	t.Font = Enum.Font.GothamSemibold
+	t.TextSize = 14
+	t.TextXAlignment = Enum.TextXAlignment.Left
+	t.ZIndex = 12
+	t.Parent = card
+
+	local d = Instance.new("TextLabel")
+	d.Size = UDim2.new(1, -50, 0, 18)
+	d.Position = UDim2.new(0, 16, 0, 32)
+	d.BackgroundTransparency = 1
+	d.Text = desc
+	d.TextColor3 = Theme.Muted
+	d.Font = Enum.Font.Gotham
+	d.TextSize = 12
+	d.TextXAlignment = Enum.TextXAlignment.Left
+	d.ZIndex = 12
+	d.Parent = card
+
+	local arrow = Instance.new("TextLabel")
+	arrow.Size = UDim2.new(0, 24, 1, 0)
+	arrow.Position = UDim2.new(1, -34, 0, 0)
+	arrow.BackgroundTransparency = 1
+	arrow.Text = "›"
+	arrow.TextColor3 = Theme.Muted
+	arrow.Font = Enum.Font.GothamBold
+	arrow.TextSize = 20
+	arrow.ZIndex = 12
+	arrow.Parent = card
+
+	card.MouseButton1Click:Connect(function()
+		local targetPlace = Config.SeaPlaceIds["Sea" .. seaNumber]
+		if targetPlace and targetPlace ~= 0 then
+			TeleportService:Teleport(targetPlace, player)
+		else
+			warn("[" .. Config.BrandName .. "] Chưa cài PlaceId cho Sea " .. seaNumber)
+		end
+	end)
+	table.insert(searchRows, { frame = card, key = string.lower(title .. " " .. desc) })
+end
+
+-- ============================================================
+-- [10] PAGES
+-- ============================================================
+local applyTheme: () -> ()
+
+pages["Esp"] = function()
+	addSection("ESP VISUALS")
+	addToggle("Player ESP", "Hiện khung + tên + máu + khoảng cách người chơi", State.EspPlayer, function(v)
+		setEspPlayer(v)
+		saveSettings()
+	end)
+	addToggle("Fruit ESP", "Hiện vị trí trái ác quỷ trên map", State.EspFruit, function(v)
+		setEspFruit(v)
+		saveSettings()
+	end)
+	addToggle("Chest ESP", "Hiện rương tiền gần đây (chưa làm)", State.EspChest, function(v)
+		State.EspChest = v
+		saveSettings()
+	end)
+end
+
+pages["Fruits / Raid"] = function()
+	addSection("FRUITS & RAIDS")
+	addToggle("Auto Store Fruit", "Tự động cất trái khi nhặt được", State.AutoStoreFruit, function(v)
+		State.AutoStoreFruit = v
+		saveSettings()
+	end)
+	addToggle("Auto Raid", "Tự động chạy chip & qua đảo Raid", State.AutoRaid, function(v)
+		State.AutoRaid = v
+		saveSettings()
+	end)
+end
+
+pages["Teleport island"] = function()
+	local currentSea = detectCurrentSea()
+	local islands = Config.SeaIslands[currentSea] or Config.SeaIslands.Sea1
+	if State.SelectedIsland ~= "none" and not table.find(islands, State.SelectedIsland) then
+		State.SelectedIsland = "none"
+		stopAutoTravel(false)
+	end
+
+	addSection("TRAVEL - WORLDS")
+	addWorldCard("Teleport to Sea 1", "Về Sea 1", 1)
+	addWorldCard("Teleport to Sea 2", "Về Sea 2", 2)
+	addWorldCard("Teleport to Sea 3", "Về Sea 3", 3)
+
+	addSection("TRAVEL - ISLAND (" .. currentSea .. ")")
+
+	local ddCard = Instance.new("Frame")
+	ddCard.Size = UDim2.new(1, -6, 0, 52)
+	ddCard.BackgroundColor3 = Theme.Card
+	ddCard.ZIndex = 12
+	ddCard.Parent = ContentArea
+	Instance.new("UICorner", ddCard).CornerRadius = UDim.new(0, 12)
+	local ddStroke = Instance.new("UIStroke", ddCard)
+	ddStroke.Color = Theme.Stroke
+	ddStroke.Transparency = 0.55
+
+	local ddLbl = Instance.new("TextLabel")
+	ddLbl.Size = UDim2.new(0.5, -16, 1, 0)
+	ddLbl.Position = UDim2.new(0, 16, 0, 0)
+	ddLbl.BackgroundTransparency = 1
+	ddLbl.Text = "Select Travelling"
+	ddLbl.TextColor3 = Theme.Text
+	ddLbl.Font = Enum.Font.GothamSemibold
+	ddLbl.TextSize = 13
+	ddLbl.TextXAlignment = Enum.TextXAlignment.Left
+	ddLbl.ZIndex = 13
+	ddLbl.Parent = ddCard
+
+	local ddBtn = Instance.new("TextButton")
+	ddBtn.Size = UDim2.new(0, 175, 0, 34)
+	ddBtn.Position = UDim2.new(1, -187, 0.5, -17)
+	ddBtn.BackgroundColor3 = Theme.Sidebar
+	ddBtn.Text = State.SelectedIsland .. "   ⌄"
+	ddBtn.TextColor3 = (State.SelectedIsland == "none") and Theme.Muted or Theme.Text
+	ddBtn.Font = Enum.Font.GothamMedium
+	ddBtn.TextSize = 12
+	ddBtn.ZIndex = 13
+	ddBtn.Parent = ddCard
+	Instance.new("UICorner", ddBtn).CornerRadius = UDim.new(0, 9)
+
+	local listHolder = Instance.new("Frame")
+	listHolder.Size = UDim2.new(1, -6, 0, math.min(#islands, 5) * 36 + 8)
+	listHolder.BackgroundColor3 = Theme.Sidebar
+	listHolder.Visible = false
+	listHolder.ZIndex = 30
+	listHolder.Parent = ContentArea
+	Instance.new("UICorner", listHolder).CornerRadius = UDim.new(0, 12)
+	local lhStroke = Instance.new("UIStroke", listHolder)
+	lhStroke.Color = Theme.Accent
+	lhStroke.Transparency = 0.35
+
+	local listScroll = Instance.new("ScrollingFrame")
+	listScroll.Size = UDim2.new(1, -8, 1, -8)
+	listScroll.Position = UDim2.fromOffset(4, 4)
+	listScroll.BackgroundTransparency = 1
+	listScroll.ScrollBarThickness = 3
+	listScroll.CanvasSize = UDim2.new(0, 0, 0, #islands * 36)
+	listScroll.ZIndex = 31
+	listScroll.Parent = listHolder
+	local lLayout = Instance.new("UIListLayout", listScroll)
+	lLayout.Padding = UDim.new(0, 2)
+
+	for _, islandName in ipairs(islands) do
+		local item = Instance.new("TextButton")
+		item.Size = UDim2.new(1, -4, 0, 34)
+		item.BackgroundColor3 = (State.SelectedIsland == islandName) and Theme.CardHover or Theme.Sidebar
+		item.Text = "  " .. islandName
+		item.TextColor3 = (State.SelectedIsland == islandName) and Theme.Accent or Theme.Text
+		item.Font = Enum.Font.GothamMedium
+		item.TextSize = 12
+		item.TextXAlignment = Enum.TextXAlignment.Left
+		item.ZIndex = 32
+		item.Parent = listScroll
+		Instance.new("UICorner", item).CornerRadius = UDim.new(0, 8)
+		item.MouseButton1Click:Connect(function()
+			State.SelectedIsland = islandName
+			ddBtn.Text = islandName .. "   ⌄"
+			ddBtn.TextColor3 = Theme.Text
+			listHolder.Visible = false
+			saveSettings()
+			if State.AutoTravel then setAutoTravel(true) end
+		end)
+	end
+
+	ddBtn.MouseButton1Click:Connect(function()
+		listHolder.Visible = not listHolder.Visible
+		ddBtn.Text = State.SelectedIsland .. (listHolder.Visible and "   ⌃" or "   ⌄")
+	end)
+
+	autoTravelSetter = addToggle("Auto Travel", "Tự động bay trên mặt biển đến đảo đã chọn", State.AutoTravel, function(v)
+		setAutoTravel(v)
+	end)
+
+	table.insert(searchRows, { frame = ddCard, key = "select travelling island" })
+end
+
+pages["Stats"] = function()
+	addSection("AUTO STATS")
+	addToggle("Auto Melee", "Tự cộng điểm vào Melee", State.AutoStatsMelee, function(v)
+		State.AutoStatsMelee = v
+		saveSettings()
+	end)
+	addToggle("Auto Defense", "Tự cộng điểm vào Defense", State.AutoStatsDefense, function(v)
+		State.AutoStatsDefense = v
+		saveSettings()
+	end)
+	addToggle("Auto Sword", "Tự cộng điểm vào Sword", State.AutoStatsSword, function(v)
+		State.AutoStatsSword = v
+		saveSettings()
+	end)
+	addToggle("Auto Blox Fruit", "Tự cộng điểm vào Fruit", State.AutoStatsFruit, function(v)
+		State.AutoStatsFruit = v
+		saveSettings()
+	end)
+end
+
+pages["Sea Event"] = function()
+	addSection("SEA EVENTS")
+	addToggle("Auto Sea Beast", "Tự tìm và đánh Sea Beast", State.AutoSeaBeast, function(v)
+		State.AutoSeaBeast = v
+		saveSettings()
+	end)
+	addToggle("Auto Ship Raid", "Tự động dọn tàu cướp biển", State.AutoShipRaid, function(v)
+		State.AutoShipRaid = v
+		saveSettings()
+	end)
+end
+
+pages["Settings"] = function()
+	addSection("FLIGHT & COMBAT")
+	addSlider(
+		"Fly Speed",
+		"Tốc độ bay khi Auto Travel (" .. Config.FlySpeedMin .. " - " .. Config.FlySpeedMax .. " studs/s)",
+		Config.FlySpeedMin,
+		Config.FlySpeedMax,
+		State.FlySpeed,
+		" studs/s",
+		5,
+		function(v)
+			State.FlySpeed = v
+			saveSettings()
+		end
+	)
+	addToggle("Auto Click", "Tự động đánh thường & ẩn hiệu ứng đòn đánh", State.AutoClick, function(v)
+		setAutoClick(v)
+		saveSettings()
+	end)
+	addToggle("Fast Attack", "Tăng tốc độ đánh thường", State.FastAttack, function(v)
+		State.FastAttack = v
+		saveSettings()
+	end)
+	addToggle("Anti AFK", "Chống bị kick khi treo máy", State.AntiAFK, function(v)
+		State.AntiAFK = v
+		saveSettings()
+	end)
+	addActionButton("Reset Window", "Đưa menu về giữa màn hình", "Center", function()
+		Window.Position = UDim2.new(0.5, -370, 0.5, -228)
+	end)
+end
+
+pages["Discord Webhook"] = function()
+	addSection("DISCORD NOTIFICATIONS")
+	addToggle("Enable Webhook", "Gửi thông báo về Discord Webhook", State.WebhookNotify, function(v)
+		State.WebhookNotify = v
+		saveSettings()
+	end)
+	local card = makeCard(56, "Webhook URL", nil)
+	local box = Instance.new("TextBox")
+	box.Size = UDim2.new(0, 260, 0, 32)
+	box.Position = UDim2.new(1, -274, 0.5, -16)
+	box.BackgroundColor3 = Theme.Sidebar
+	box.PlaceholderText = "https://discord.com/api/webhooks/..."
+	box.PlaceholderColor3 = Theme.Muted
+	box.Text = State.WebhookUrl
+	box.TextColor3 = Theme.Text
+	box.Font = Enum.Font.Gotham
+	box.TextSize = 11
+	box.ClearTextOnFocus = false
+	box.ZIndex = 12
+	box.Parent = card
+	Instance.new("UICorner", box).CornerRadius = UDim.new(0, 8)
+	box:GetPropertyChangedSignal("Text"):Connect(function()
+		State.WebhookUrl = box.Text
+		saveSettings()
+	end)
+end
+
+pages["UI Settings"] = function()
+	addSection("INTERFACE")
+	addActionButton("Theme: " .. State.Theme, "Bấm để chuyển Ice / Midnight / Ocean", "Switch", function()
+		local order = { "Ice", "Midnight", "Ocean" }
+		local idx = table.find(order, State.Theme) or 1
+		State.Theme = order[(idx % #order) + 1]
+		applyTheme()
+		saveSettings()
+		clearContent()
+		pages["UI Settings"]()
+	end)
+
+	addSlider("Window Transparency", "Độ trong suốt khung menu", 0, 80, State.TransparencyPct, "%", 5, function(val)
+		State.TransparencyPct = val
+		Window.BackgroundTransparency = val / 100
+		saveSettings()
+	end)
+
+	local keyCard = makeCard(48, "Toggle Menu Key", nil)
+	local keyBtn = Instance.new("TextButton")
+	keyBtn.Size = UDim2.new(0, 118, 0, 30)
+	keyBtn.Position = UDim2.new(1, -132, 0.5, -15)
+	keyBtn.BackgroundColor3 = Theme.Sidebar
+	keyBtn.Text = State.ToggleKey.Name
+	keyBtn.TextColor3 = Theme.Text
+	keyBtn.Font = Enum.Font.GothamBold
+	keyBtn.TextSize = 12
+	keyBtn.ZIndex = 12
+	keyBtn.Parent = keyCard
+	Instance.new("UICorner", keyBtn).CornerRadius = UDim.new(0, 8)
+	local listening = false
+	keyBtn.MouseButton1Click:Connect(function()
+		listening = true
+		keyBtn.Text = "Press key..."
+	end)
+	local conn
+	conn = UserInputService.InputBegan:Connect(function(input, gp)
+		if not listening or gp then return end
+		if input.UserInputType == Enum.UserInputType.Keyboard then
+			State.ToggleKey = input.KeyCode
+			keyBtn.Text = input.KeyCode.Name
+			KeyHint.Text = input.KeyCode.Name .. " to toggle"
+			listening = false
+			saveSettings()
+			conn:Disconnect()
+		end
+	end)
+
+	addSection("EFFECTS")
+	addToggle("Enable Effects", "Hiệu ứng hạt bay nền menu/màn hình", State.EnableEffects, function(v)
+		State.EnableEffects = v
+		syncParticles()
+		saveSettings()
+	end)
+	addActionButton("Effect: " .. State.Effect, "Đổi kiểu hạt hiệu ứng", "Next", function()
+		local list = { "None", "Snow", "Rain", "Sakura", "Stars", "Embers", "Bubbles", "Fireflies" }
+		local idx = table.find(list, State.Effect) or 1
+		State.Effect = list[(idx % #list) + 1]
+		syncParticles()
+		saveSettings()
+		clearContent()
+		pages["UI Settings"]()
+	end)
+	addActionButton("Area: " .. State.Area, "Chọn vùng hiển thị (Window / Screen)", "Toggle", function()
+		State.Area = (State.Area == "Window") and "Screen" or "Window"
+		syncParticles()
+		saveSettings()
+		clearContent()
+		pages["UI Settings"]()
+	end)
+	addSlider("Amount", nil, 10, 100, State.Amount, "", 1, function(v)
+		State.Amount = v
+		syncParticles()
+		saveSettings()
+	end)
+	addSlider("Speed", nil, 0.5, 3, State.Speed, "x", 0.5, function(v)
+		State.Speed = v
+		saveSettings()
+	end)
+
+	local colorCard = makeCard(48, "Particle Color", nil)
+	local swatch = Instance.new("TextButton")
+	swatch.Size = UDim2.new(0, 66, 0, 26)
+	swatch.Position = UDim2.new(1, -80, 0.5, -13)
+	swatch.BackgroundColor3 = Config.ColorPresets[State.ColorIndex]
+	swatch.Text = ""
+	swatch.ZIndex = 12
+	swatch.Parent = colorCard
+	Instance.new("UICorner", swatch).CornerRadius = UDim.new(0, 8)
+	swatch.MouseButton1Click:Connect(function()
+		State.ColorIndex = (State.ColorIndex % #Config.ColorPresets) + 1
+		swatch.BackgroundColor3 = Config.ColorPresets[State.ColorIndex]
+		syncParticles()
+		saveSettings()
+	end)
+
+	addSection("CONFIG FILE (KIETZHUB)")
+	addActionButton("Save Settings", "Lưu cấu hình hiện tại vào " .. Config.ConfigFile, "Save", function()
+		saveSettings()
+	end)
+	addActionButton("Delete Saved File", "Xóa file cấu hình " .. Config.ConfigFile .. " trên máy", "Reset", function()
+		resetSettingsFile()
+	end)
+end
+
+-- ============================================================
+-- [11] THEME, NAVIGATION, SEARCH, DRAG & STARTUP
+-- ============================================================
+applyTheme = function()
+	Theme = Config.Themes[State.Theme]
+	Window.BackgroundColor3 = Theme.Backdrop
+	winStroke.Color = Theme.Stroke
+	Sidebar.BackgroundColor3 = Theme.Sidebar
+	TopBar.BackgroundColor3 = Theme.TopBar
+	Badge.BackgroundColor3 = Theme.Card
+	SearchBox.BackgroundColor3 = Theme.Card
+	ContentArea.ScrollBarImageColor3 = Theme.Accent
+	ToggleBtn.BackgroundColor3 = Theme.Sidebar
+	ToggleBtn.TextColor3 = Theme.Accent
+	toggleStroke.Color = Theme.Accent
+	for name, btn in pairs(navButtons) do
+		local sel = (name == activeTab)
+		btn.BackgroundColor3 = sel and Theme.Card or Theme.Sidebar
+		btn.TextColor3 = sel and Theme.Text or Theme.Muted
+	end
+end
+
+local function applySearch()
+	local q = string.lower(SearchBox.Text)
+	for _, r in ipairs(searchRows) do
+		r.frame.Visible = (q == "" or string.find(r.key, q, 1, true) ~= nil)
+	end
+end
+
+local function selectTab(name: string)
+	activeTab = name
+	applyTheme()
+	clearContent()
+	if pages[name] then pages[name]() end
+	applySearch()
+end
+
+for _, tabName in ipairs(Config.TabOrder) do
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(1, -6, 0, 36)
+	btn.BackgroundColor3 = Theme.Sidebar
+	btn.Text = "  " .. tabName
+	btn.TextColor3 = Theme.Muted
+	btn.Font = Enum.Font.GothamMedium
+	btn.TextSize = 12
+	btn.TextXAlignment = Enum.TextXAlignment.Left
+	btn.BorderSizePixel = 0
+	btn.ZIndex = 12
+	btn.Parent = NavList
+	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 10)
+	navButtons[tabName] = btn
+	btn.MouseButton1Click:Connect(function() selectTab(tabName) end)
+end
+
+SearchBox:GetPropertyChangedSignal("Text"):Connect(applySearch)
+
+local dragging, dragStart, startPos
+TopBar.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragStart = input.Position
+		startPos = Window.Position
+	end
+end)
+UserInputService.InputChanged:Connect(function(input)
+	if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		local d = input.Position - dragStart
+		Window.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+	end
+end)
+UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = false
+	end
+end)
+
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed then return end
+	if input.KeyCode == State.ToggleKey then
+		setMenuVisible(not Window.Visible)
+	end
+end)
+
+-- Áp dụng cấu hình đã lưu khi khởi chạy
+Window.BackgroundTransparency = State.TransparencyPct / 100
+KeyHint.Text = State.ToggleKey.Name .. " to toggle"
+syncParticles()
+if State.AutoClick then
+	setAutoClick(true)
+end
+if State.EspPlayer or State.EspFruit then
+	startEspLoop()
+end
+selectTab(activeTab)
